@@ -1,9 +1,9 @@
 package com.ave.addon.modules;
 
+import meteordevelopment.meteorclient.settings.BoolSetting;
+import meteordevelopment.meteorclient.settings.EnumSetting;
 import meteordevelopment.meteorclient.settings.Setting;
 import meteordevelopment.meteorclient.settings.SettingGroup;
-import meteordevelopment.meteorclient.settings.EnumSetting;
-import meteordevelopment.meteorclient.settings.BoolSetting;
 import meteordevelopment.meteorclient.settings.StringSetting;
 import meteordevelopment.meteorclient.systems.modules.Category;
 import meteordevelopment.meteorclient.systems.modules.Module;
@@ -12,6 +12,7 @@ import net.minecraft.client.gui.screen.DisconnectedScreen;
 import net.minecraft.client.gui.screen.TitleScreen;
 import net.minecraft.text.Text;
 
+@SuppressWarnings({"unused", "SpellCheckingInspection"})
 public class DisconnectButton extends Module {
     public enum KickType {
         Kick,
@@ -51,45 +52,40 @@ public class DisconnectButton extends Module {
     public void onActivate() {
         MinecraftClient client = MinecraftClient.getInstance();
 
-        // 1. Ganti client.level menjadi client.world
         if (client.world == null || client.getNetworkHandler() == null) {
             toggle();
             return;
         }
 
-        // 2. Ganti tipe Component menjadi Text
         Text reason;
         if (customKickMsgToggle.get()) {
             String formattedMsg = customKickMsg.get().replace("%type_disconnect", kickType.get().name());
-            reason = Text.literal(formattedMsg); // Ganti ke Text.literal
+            reason = Text.literal(formattedMsg);
         } else {
-            reason = Text.literal("Disconnected via Disconnect Button."); // Ganti ke Text.literal
+            reason = Text.literal("Disconnected via Disconnect Button.");
         }
 
-        // Tip: Di Fabric/Yarn 1.21.11, disarankan pakai client.getNetworkHandler() daripada client.getConnection()
-        switch (kickType.get()) {
-            case Kick:
-                client.execute(() -> {
-                    if (client.getNetworkHandler() != null) {
+        Text disconnectTitle = Text.literal("Disconnected");
+
+        client.execute(() -> {
+            if (client.getNetworkHandler() != null && client.getNetworkHandler().getConnection() != null) {
+                switch (kickType.get()) {
+                    case Kick:
+                        // Mengirimkan paket disconnect murni dari kualifikasi koneksi
                         client.getNetworkHandler().getConnection().disconnect(reason);
-                    }
-                });
-                break;
+                        break;
 
-            case Hurt:
-                if (client.getNetworkHandler() != null) {
-                    client.getNetworkHandler().getConnection().disconnect(reason);
-                }
-                client.setScreen(new DisconnectedScreen(new TitleScreen(), Text.literal("Disconnected"), reason));
-                break;
+                    case Hurt:
+                    case Disconnect:
+                        // Memutus koneksi jaringan
+                        client.getNetworkHandler().getConnection().disconnect(reason);
 
-            case Disconnect:
-                if (client.getNetworkHandler() != null) {
-                    client.getNetworkHandler().getConnection().disconnect(reason);
+                        // Menampilkan layar disconnected (Konstruktor 3 parameter standar MC 1.21.11)
+                        client.setScreen(new DisconnectedScreen(new TitleScreen(), disconnectTitle, reason));
+                        break;
                 }
-                client.execute(() -> client.setScreen(new DisconnectedScreen(new TitleScreen(), Text.literal("Disconnected"), reason)));
-                break;
-        }
+            }
+        });
 
         toggle();
     }

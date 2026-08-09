@@ -1,12 +1,20 @@
 package com.ave.addon.modules;
 
+import meteordevelopment.meteorclient.events.game.GameJoinedEvent;
+import meteordevelopment.meteorclient.events.packets.PacketEvent;
 import meteordevelopment.meteorclient.events.world.TickEvent;
 import meteordevelopment.meteorclient.settings.*;
 import meteordevelopment.meteorclient.systems.modules.Category;
 import meteordevelopment.meteorclient.systems.modules.Module;
+import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.orbit.EventHandler;
 import net.minecraft.client.option.Perspective;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.network.packet.s2c.play.EntityDamageS2CPacket;
 import net.minecraft.util.math.MathHelper;
+
+import java.util.HashSet;
+import java.util.Set;
 
 @SuppressWarnings({"unused", "SpellCheckingInspection"})
 public class FreelookPlus extends Module {
@@ -23,6 +31,7 @@ public class FreelookPlus extends Module {
     public static boolean isEntering = false;
 
     private Perspective prevPerspective;
+    private final Set<String> detectedPlayerSet = new HashSet<>();
 
     private final SettingGroup sgGeneral = settings.getDefaultGroup();
     private final SettingGroup sgUtility = settings.createGroup("Utility");
@@ -88,6 +97,42 @@ public class FreelookPlus extends Module {
         .build()
     );
 
+    public final Setting<Boolean> disableOnDimensionChange = sgUtility.add(new BoolSetting.Builder()
+        .name("disable-on-dimension-change")
+        .description("Automatically disables Freelook+ after the player enters a different dimension.")
+        .defaultValue(true)
+        .build()
+    );
+
+    public final Setting<Boolean> disableOnDamage = sgUtility.add(new BoolSetting.Builder()
+        .name("disable-on-damage")
+        .description("Disables Freelook+ when the player takes any damage.")
+        .defaultValue(false)
+        .build()
+    );
+
+    public final Setting<Boolean> disableOnPlayerDetection = sgUtility.add(new BoolSetting.Builder()
+        .name("disable-on-player-detection")
+        .description("Disables Freelook+ when another player is detected.")
+        .defaultValue(false)
+        .build()
+    );
+
+    public final Setting<String> customChat = sgUtility.add(new StringSetting.Builder()
+        .name("custom-chat")
+        .description("Displays a customizable chat notification when one or more players are detected.")
+        .defaultValue("A player was detected: %player_name%")
+        .visible(disableOnPlayerDetection::get)
+        .build()
+    );
+
+    public final Setting<Boolean> cinematicReturn = sgUtility.add(new BoolSetting.Builder()
+        .name("cinematic-return")
+        .description("Smoothly glides the camera back to the player on deactivation.")
+        .defaultValue(false)
+        .build()
+    );
+
     public FreelookPlus(Category category) {
         super(category, "Freelook+", "Locks player body rotation while allowing free 360 camera movement with smooth transitions.");
     }
@@ -96,12 +141,14 @@ public class FreelookPlus extends Module {
     public void onActivate() {
         if (mc.player == null) return;
 
-        // --- SAFETY CHECK ---
-        if (FreecamPlus.isActive) {
+        Module freecam = Modules.get().get("Freecam+");
+        if (freecam != null && freecam.isActive()) {
             warning("§7[ §cAVE§7 ]: Please disable Freecam+ first!");
-            toggle(); // Batalkan aktivasi
+            toggle();
             return;
         }
+
+        detectedPlayerSet.clear();
 
         lockedPlayerYaw = mc.player.getYaw();
         lockedPlayerPitch = mc.player.getPitch();
@@ -125,7 +172,9 @@ public class FreelookPlus extends Module {
 
     @Override
     public void onDeactivate() {
-        if (fadeIn.get() && mc.player != null) {
+        detectedPlayerSet.clear();
+
+        if ((fadeIn.get() || cinematicReturn.get()) && mc.player != null) {
             transitionStartTime = System.currentTimeMillis();
             isTransitioning = true;
             isEntering = false;
@@ -149,17 +198,62 @@ public class FreelookPlus extends Module {
 
     @EventHandler
     private void onTick(TickEvent.Post event) {
-        if (mc.player == null || !isActive) return;
+        if (mc.player == null || mc.world == null || !isActive) return;
 
-        // Kunci arah fisik badan player
         mc.player.setYaw(lockedPlayerYaw);
         mc.player.setPitch(lockedPlayerPitch);
+        mc.player.headYaw = lockedPlayerYaw;
+        mc.player.bodyYaw = lockedPlayerYaw;
+
+        // Tahan rotasi player selama Freelook aktif ATAU sedang animasi fade-in/fade-out
+        if (isActive || isTransitioning) {
+            mc.player.setYaw(lockedPlayerYaw);
+            mc.player.setPitch(lockedPlayerPitch);
+        }
+
+        if (disableOnPlayerDetection.get()) {
+            for (PlayerEntity otherPlayer : mc.world.getPlayers()) {
+                if (otherPlayer == mc.player || otherPlayer.isSpectator()) continue;
+
+                String name = otherPlayer.getName().getString();
+                if (!detectedPlayerSet.contains(name)) {
+                    detectedPlayerSet.add(name);
+
+                    String msg = customChat.get().replace("%player_name%", name);
+                    info(msg);
+
+                    toggle();
+                    break;
+                }
+            }
+        }
+    }
+
+    @EventHandler
+    private void onReceivePacket(PacketEvent.Receive event) {
+        if (!isActive || mc.player == null || !disableOnDamage.get()) return;
+
+        if (event.packet instanceof EntityDamageS2CPacket packet) {
+            if (packet.entityId() == mc.player.getId()) {
+                warning("§7[ §cAVE§7 ]: Freelook+ disabled due to taking damage!");
+                toggle();
+            }
+        }
+    }
+
+    @EventHandler
+    private void onGameJoined(GameJoinedEvent event) {
+        if (!isActive) return;
+
+        if (disableOnDimensionChange.get()) {
+            toggle();
+        }
     }
 
     public static void updateCameraRotation(double deltaX, double deltaY) {
         if (!isActive) return;
 
-        FreelookPlus module = meteordevelopment.meteorclient.systems.modules.Modules.get().get(FreelookPlus.class);
+        FreelookPlus module = Modules.get().get(FreelookPlus.class);
         double sens = module != null ? module.sensitivity.get() * 0.15 : 0.0225;
 
         cameraYaw += (float) (deltaX * sens);

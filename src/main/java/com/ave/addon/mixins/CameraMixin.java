@@ -81,89 +81,77 @@ public abstract class CameraMixin {
             return;
         }
 
-        // --- 2. FREELOOK PLUS LOGIC ---
-        if (FreelookPlus.isActive) {
-            FreelookPlus freelookMod = Modules.get().get(FreelookPlus.class);
-            if (freelookMod == null) return;
-
+        // --- 2. FREELOOK PLUS LOGIC (DI BELAKANG PLAYER & ORBIT 360°) ---
+        if (FreelookPlus.isActive || FreelookPlus.isTransitioning) {
             this.thirdPerson = true;
+            FreelookPlus freelookMod = Modules.get().get(FreelookPlus.class);
 
-            float targetYaw = FreelookPlus.cameraYaw;
-            float targetPitch = FreelookPlus.cameraPitch;
+            if (freelookMod != null) {
+                float targetDist = freelookMod.cameraFar.get().floatValue();
+                float currentDist = targetDist;
+                float currentYaw = FreelookPlus.cameraYaw;
+                float currentPitch = FreelookPlus.cameraPitch;
 
-            float startYaw = FreelookPlus.lockedPlayerYaw;
-            float startPitch = FreelookPlus.lockedPlayerPitch;
+                // Transisi Smooth
+                if (FreelookPlus.isTransitioning) {
+                    long elapsed = System.currentTimeMillis() - FreelookPlus.transitionStartTime;
+                    float duration = FreelookPlus.isEntering
+                        ? freelookMod.fadeOutDuration.get().floatValue()
+                        : freelookMod.fadeInDuration.get().floatValue();
 
-            float currentYaw = targetYaw;
-            float currentPitch = targetPitch;
+                    float progress = MathHelper.clamp((float) elapsed / (duration * 1000.0f), 0.0f, 1.0f);
 
-            // Baca jarak maksimum kamera dari setting cameraFar
-            double targetFar = freelookMod.cameraFar.get();
-            double maxDistance = targetFar;
+                    if (FreelookPlus.isEntering) {
+                        currentDist = MathHelper.lerp(progress, 0.0f, targetDist);
+                    } else {
+                        currentDist = MathHelper.lerp(progress, targetDist, 0.0f);
+                        currentYaw = MathHelper.lerpAngleDegrees(progress, FreelookPlus.cameraYaw, focusedEntity.getYaw(tickDelta));
+                        currentPitch = MathHelper.lerp(progress, FreelookPlus.cameraPitch, focusedEntity.getPitch(tickDelta));
 
-            if (FreelookPlus.isTransitioning) {
-                double durationSec = FreelookPlus.isEntering ? freelookMod.fadeOutDuration.get() : freelookMod.fadeInDuration.get();
-                long durationMs = (long) (durationSec * 1000.0);
-                long elapsed = System.currentTimeMillis() - FreelookPlus.transitionStartTime;
+                        if (progress >= 1.0f) {
+                            freelookMod.finishDeactivation();
+                            return;
+                        }
+                    }
 
-                float t = durationMs > 0 ? (float) elapsed / durationMs : 1.0f;
-
-                if (t >= 1.0f) {
-                    t = 1.0f;
-                    FreelookPlus.isTransitioning = false;
-                    if (!FreelookPlus.isEntering) {
-                        freelookMod.finishDeactivation();
-                        return;
+                    if (progress >= 1.0f && FreelookPlus.isEntering) {
+                        FreelookPlus.isTransitioning = false;
                     }
                 }
 
-                float smoothT = (float) Math.sin(t * Math.PI / 2);
-                float yawDelta = MathHelper.wrapDegrees(targetYaw - startYaw);
-                float pitchDelta = targetPitch - startPitch;
+                // Eye Position MATA Player
+                Vec3d eyePos = focusedEntity.getCameraPosVec(tickDelta);
 
-                if (FreelookPlus.isEntering) {
-                    currentYaw = startYaw + (yawDelta * smoothT);
-                    currentPitch = startPitch + (pitchDelta * smoothT);
-                    maxDistance = targetFar * smoothT;
-                } else {
-                    currentYaw = targetYaw - (yawDelta * smoothT);
-                    currentPitch = targetPitch - (pitchDelta * smoothT);
-                    maxDistance = targetFar * (1.0f - smoothT);
+                double yawRad = Math.toRadians(currentYaw);
+                double pitchRad = Math.toRadians(currentPitch);
+
+                // FIX PIT CH & DIRECTION CALCULATIONS:
+                // Minecraft yaw 0 = South (+Z), 90 = West (-X).
+                double offsetX = Math.sin(yawRad) * Math.cos(pitchRad) * currentDist;
+                double offsetY = Math.sin(pitchRad) * currentDist; // Dihapus tanda minus (-) agar tidak terbalik saat mengadah/menunduk
+                double offsetZ = -Math.cos(yawRad) * Math.cos(pitchRad) * currentDist;
+
+                Vec3d cameraTarget = eyePos.add(offsetX, offsetY, offsetZ);
+
+                // Raycast Anti Tembus Blok
+                if (!freelookMod.cameraClip.get()) {
+                    BlockHitResult hit = world.raycast(new RaycastContext(
+                        eyePos,
+                        cameraTarget,
+                        RaycastContext.ShapeType.VISUAL,
+                        RaycastContext.FluidHandling.NONE,
+                        focusedEntity
+                    ));
+
+                    if (hit.getType() != HitResult.Type.MISS) {
+                        cameraTarget = hit.getPos();
+                    }
                 }
+
+                // Terakhir set rotasi & posisi
+                setRotation(currentYaw, currentPitch);
+                setPos(cameraTarget);
             }
-
-            setRotation(currentYaw, currentPitch);
-
-            Vec3d eyePos = focusedEntity.getCameraPosVec(tickDelta);
-            Vec3d dir = Vec3d.fromPolar(currentPitch, currentYaw);
-
-            if (maxDistance <= 0.05D) {
-                setPos(eyePos);
-                return;
-            }
-
-            Vec3d desiredCamPos = eyePos.subtract(dir.multiply(maxDistance));
-
-            if (freelookMod.cameraClip.get()) {
-                setPos(desiredCamPos);
-                return;
-            }
-
-            BlockHitResult hitResult = world.raycast(new RaycastContext(
-                eyePos,
-                desiredCamPos,
-                RaycastContext.ShapeType.OUTLINE,
-                RaycastContext.FluidHandling.NONE,
-                focusedEntity
-            ));
-
-            double actualDistance = maxDistance;
-            if (hitResult.getType() != HitResult.Type.MISS) {
-                actualDistance = hitResult.getPos().distanceTo(eyePos) - 0.1D;
-                if (actualDistance < 0.05D) actualDistance = 0.05D;
-            }
-
-            setPos(eyePos.subtract(dir.multiply(actualDistance)));
         }
     }
 }

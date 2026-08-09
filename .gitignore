@@ -27,3 +27,6 @@ remappedJars/
 # Operating System
 .DS_Store
 Thumbs.db
+
+# Other
+Backup

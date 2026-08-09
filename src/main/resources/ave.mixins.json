@@ -4,6 +4,9 @@
   "package": "com.ave.addon.mixins",
   "compatibilityLevel": "JAVA_21",
   "refmap": "ave-addon-refmap.json",
+  "client": [
+    "KeyBindingMixin"
+  ],
   "mixins": [
     "EntityMixin",
     "CameraMixin",
@@ -12,7 +15,14 @@
     "ClientPlayerEntityAccessor",
     "MinecraftClientMixin",
     "FreelookRaycastMixin",
-    "MouseMixin"
+    "MouseMixin",
+    "GameOptionsMixin",
+    "ClientPlayNetworkHandlerMixin",
+    "BoatEntityMixin",
+    "InGameHudMixin",
+    "HandledScreenMixin",
+    "ScreenAccessor",
+    "GameRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 1

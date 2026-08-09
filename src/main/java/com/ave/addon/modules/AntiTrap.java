@@ -1,20 +1,21 @@
 package com.ave.addon.modules;
 
-import java.util.Set;
 import com.google.common.collect.Sets;
-import meteordevelopment.meteorclient.settings.BoolSetting;
-import meteordevelopment.meteorclient.settings.EnumSetting;
-import meteordevelopment.meteorclient.settings.EntityTypeListSetting;
-import meteordevelopment.meteorclient.settings.Setting;
-import meteordevelopment.meteorclient.settings.SettingGroup;
+import meteordevelopment.meteorclient.events.world.TickEvent;
+import meteordevelopment.meteorclient.settings.*;
 import meteordevelopment.meteorclient.systems.modules.Category;
 import meteordevelopment.meteorclient.systems.modules.Module;
-import meteordevelopment.meteorclient.systems.modules.Modules;
+import meteordevelopment.orbit.EventHandler;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
-import net.minecraft.client.MinecraftClient;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+
+@SuppressWarnings({"unused", "SpellCheckingInspection"})
 public class AntiTrap extends Module {
+
     public enum Mode {
         HideAndShow("Hide and Show"),
         DestroyEntities("Destroy Entities");
@@ -26,64 +27,92 @@ public class AntiTrap extends Module {
 
     private final SettingGroup sgGeneral = settings.getDefaultGroup();
 
+    // 1. Mode Selector (Hanya HideAndShow & DestroyEntities)
     private final Setting<Mode> mode = sgGeneral.add(new EnumSetting.Builder<Mode>()
         .name("mode")
-        .description("Choose how to handle the targeted entities.")
+        .description("Choose how to handle target entities.")
         .defaultValue(Mode.HideAndShow)
+        .onChanged(v -> reloadRenderer())
         .build()
     );
 
     private final Setting<Boolean> allEntitiesExceptPlayer = sgGeneral.add(new BoolSetting.Builder()
         .name("all-entities-except-player")
-        .description("Hide or destroy all entities except players.")
+        .description("Target all entities except players.")
         .defaultValue(false)
+        .onChanged(v -> reloadRenderer())
         .build()
     );
 
     private final Setting<Set<EntityType<?>>> specificEntities = sgGeneral.add(new EntityTypeListSetting.Builder()
         .name("specific-entities")
-        .description("Select specific entities to target.")
+        .description("Select specific entity types to target.")
         .defaultValue(Sets.newHashSet(EntityType.ARMOR_STAND, EntityType.CHEST_MINECART))
         .visible(() -> !allEntitiesExceptPlayer.get())
+        .onChanged(v -> reloadRenderer())
         .build()
     );
+
+    private static AntiTrap INSTANCE = null;
 
     public AntiTrap(Category category) {
         super(category, "anti-trap-+", "Locally hides or destroys trap entities to clear your view.");
     }
 
-    // Method pembantu static untuk di-inject ke Mixin Renderer
+    @Override
+    public void onActivate() {
+        INSTANCE = this;
+        reloadRenderer();
+    }
+
+    @Override
+    public void onDeactivate() {
+        INSTANCE = null;
+        reloadRenderer();
+    }
+
+    // Refresh renderer visual game saat settingan/mode berubah
+    private void reloadRenderer() {
+        if (mc.worldRenderer != null) {
+            mc.worldRenderer.reload();
+        }
+    }
+
+    // Panggilan statis khusus untuk EntityMixin (Mode HideAndShow)
     public static boolean shouldHideEntity(Entity entity) {
-        AntiTrap antiTrapMod = Modules.get().get(AntiTrap.class);
-        if (antiTrapMod == null || !antiTrapMod.isActive()) return false;
+        if (INSTANCE == null || !INSTANCE.isActive()) return false;
+        if (INSTANCE.mode.get() != Mode.HideAndShow) return false;
 
-        // Jika mode Destroy aktif, kita tetap biarkan dia lewat jalur remove standar (jika lu mau tetep pake destroy)
-        if (antiTrapMod.mode.get() == Mode.DestroyEntities) return false;
-
-        return antiTrapMod.shouldTarget(entity);
+        return INSTANCE.shouldTarget(entity);
     }
 
-    // Method pembantu static khusus untuk mode Destroy
+    // Panggilan statis khusus untuk Tick (Mode Destroy)
     public static boolean shouldDestroyEntity(Entity entity) {
-        AntiTrap antiTrapMod = Modules.get().get(AntiTrap.class);
-        if (antiTrapMod == null || !antiTrapMod.isActive()) return false;
-        return antiTrapMod.mode.get() == Mode.DestroyEntities && antiTrapMod.shouldTarget(entity);
+        if (INSTANCE == null || !INSTANCE.isActive()) return false;
+        if (INSTANCE.mode.get() != Mode.DestroyEntities) return false;
+
+        return INSTANCE.shouldTarget(entity);
     }
 
-    // Hanya mode Destroy yang butuh looping tick untuk membersihkan world secara paksa
-    @meteordevelopment.orbit.EventHandler
-    private void onTick(meteordevelopment.meteorclient.events.world.TickEvent.Pre event) {
+    // Tick Listener HANYA aktif saat mode DestroyEntities
+    @EventHandler
+    private void onTick(TickEvent.Pre event) {
         if (mc.world == null || mode.get() != Mode.DestroyEntities) return;
 
-        for (Entity entity : mc.world.getEntities()) {
+        List<Entity> entitiesToProcess = new ArrayList<>();
+        for (Entity e : mc.world.getEntities()) {
+            entitiesToProcess.add(e);
+        }
+
+        for (Entity entity : entitiesToProcess) {
             if (shouldDestroyEntity(entity)) {
-                mc.world.removeEntity(entity.getId(), Entity.RemovalReason.KILLED);
+                entity.discard(); // Client-side discard
             }
         }
     }
 
     private boolean shouldTarget(Entity entity) {
-        if (entity == MinecraftClient.getInstance().player) return false;
+        if (entity == null || entity == mc.player) return false;
 
         if (allEntitiesExceptPlayer.get()) {
             return entity.getType() != EntityType.PLAYER;

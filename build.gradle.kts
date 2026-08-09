@@ -1,5 +1,6 @@
 plugins {
     alias(libs.plugins.fabric.loom)
+    kotlin("jvm")
 }
 
 base {
@@ -38,6 +39,7 @@ dependencies {
 
     // Meteor
     modImplementation(libs.meteor.client)
+    implementation(kotlin("stdlib-jdk8"))
 }
 
 tasks {
@@ -65,8 +67,6 @@ tasks {
     }
 
     java {
-        sourceCompatibility = JavaVersion.VERSION_21
-        targetCompatibility = JavaVersion.VERSION_21
     }
 
     withType<JavaCompile> {
@@ -75,4 +75,7 @@ tasks {
         options.compilerArgs.add("-Xlint:deprecation")
         options.compilerArgs.add("-Xlint:unchecked")
     }
+}
+kotlin {
+    jvmToolchain(21)
 }

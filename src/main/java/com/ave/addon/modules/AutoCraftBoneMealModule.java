@@ -67,7 +67,6 @@ public class AutoCraftBoneMealModule extends Module {
 
     @Override
     public void onActivate() {
-        // Safety Protocol: Mutual Exclusion Check
         AutoCraftBoneBlockModule boneBlockModule = Modules.get().get(AutoCraftBoneBlockModule.class);
         if (boneBlockModule != null && boneBlockModule.isActive()) {
             warning("Cannot enable AutoCraftBoneMeal while AutoCraftBoneBlock is active!");
@@ -108,10 +107,10 @@ public class AutoCraftBoneMealModule extends Module {
     private void onTick(TickEvent.Post event) {
         if (mc.world == null || mc.player == null) return;
 
-        // Safety Protocol: Material depletion check
-        if (!hasBoneInInventory()) {
-            PlayerScreenHandler handler = mc.player.playerScreenHandler;
+        PlayerScreenHandler handler = mc.player.playerScreenHandler;
 
+        // Safety Protocol: Material depletion check (Cek Inventory + Crafting Grid 2x2)
+        if (!hasBoneInInventoryOrGrid(handler)) {
             if (hasItemInGridOrOutput(handler, 5)) {
                 flushOutputAndGrid(handler, 5);
                 noMaterialTicks = 0;
@@ -149,8 +148,10 @@ public class AutoCraftBoneMealModule extends Module {
 
         // Auto Open Inventory Screen if not open
         if (!currentIsInventoryScreen) {
-            mc.setScreen(new InventoryScreen(mc.player));
-            guiCooldownTicks = 20; // Pause 20 ticks after opening screen before crafting
+            if (mc.currentScreen == null) {
+                mc.setScreen(new InventoryScreen(mc.player));
+            }
+            guiCooldownTicks = 20; // Pause 20 ticks
             return;
         }
 
@@ -163,11 +164,9 @@ public class AutoCraftBoneMealModule extends Module {
         timerTicks++;
         if (timerTicks < targetDelayTicks) return;
 
-        PlayerScreenHandler handler = mc.player.playerScreenHandler;
-
-        // Execute Crafting Action (GUI KEEPS OPEN)
+        // Execute Crafting Action
         if (processCrafting(handler)) {
-            guiCloseCount = 0; // Reset count on successful craft
+            guiCloseCount = 0;
         }
 
         resetTimer();
@@ -180,10 +179,19 @@ public class AutoCraftBoneMealModule extends Module {
 
         ItemStack outputStack = handler.getSlot(0).getStack();
 
-        if (outputStack.isEmpty() || outputStack.getItem() != Items.BONE_MEAL) {
+        // --- SAFETY CHECK SYSTEM ---
+        if (outputStack.isEmpty()) {
             return false;
         }
 
+        // Jika output BUKAN Bone Meal, amankan kembali ke inventory, jangan drop ke tanah!
+        if (outputStack.getItem() != Items.BONE_MEAL) {
+            sendStatus("Safety Triggered: Output is not Bone Meal! Pulling back items...", true);
+            flushOutputAndGrid(handler, 5);
+            return false;
+        }
+
+        // HANYA DROP / MOVE JIKA OUTPUT BENAR-BENAR BONE MEAL
         if (autoDropCraft.get()) {
             dropOutputToGround(handler);
             sendStatus("Crafted Bone Meal -> Dropped output directly to ground.", false);
@@ -204,6 +212,7 @@ public class AutoCraftBoneMealModule extends Module {
 
     private void dropOutputToGround(ScreenHandler handler) {
         if (mc.interactionManager == null || mc.player == null) return;
+        // Button 1 pada SlotActionType.THROW melempar seluruh stack
         mc.interactionManager.clickSlot(handler.syncId, 0, 1, SlotActionType.THROW, mc.player);
     }
 
@@ -217,12 +226,9 @@ public class AutoCraftBoneMealModule extends Module {
     private void flushOutputAndGrid(ScreenHandler handler, int gridSlots) {
         if (mc.interactionManager == null || mc.player == null) return;
 
+        // Pindahkan isi output slot ke inventory (jangan di-drop jika item tidak sesuai)
         if (!handler.getSlot(0).getStack().isEmpty()) {
-            if (autoDropCraft.get()) {
-                dropOutputToGround(handler);
-            } else {
-                mc.interactionManager.clickSlot(handler.syncId, 0, 0, SlotActionType.QUICK_MOVE, mc.player);
-            }
+            mc.interactionManager.clickSlot(handler.syncId, 0, 0, SlotActionType.QUICK_MOVE, mc.player);
         }
 
         for (int i = 1; i < gridSlots; i++) {
@@ -232,27 +238,40 @@ public class AutoCraftBoneMealModule extends Module {
         }
     }
 
-    private boolean hasBoneInInventory() {
+    private boolean hasBoneInInventoryOrGrid(PlayerScreenHandler handler) {
         if (mc.player == null) return false;
+
+        // Cek Inventory Player
         for (int i = 0; i < mc.player.getInventory().size(); i++) {
             ItemStack stack = mc.player.getInventory().getStack(i);
-            if (stack.getItem() == Items.BONE) {
-                return true;
+            if (stack.getItem() == Items.BONE) return true;
+        }
+
+        // Cek Slot Crafting Grid (Slot 1 s/d 4)
+        if (handler != null) {
+            for (int i = 1; i <= 4; i++) {
+                if (handler.getSlot(i).getStack().getItem() == Items.BONE) return true;
             }
         }
+
         return false;
     }
 
     private boolean putBoneInCraftingSlot(PlayerScreenHandler handler) {
         if (mc.interactionManager == null) return false;
 
+        // Jika slot grid 1 sudah ada Bone, siap diproses
         if (handler.getSlot(1).getStack().getItem() == Items.BONE) return true;
 
+        // Cari Bone dari inventory utama (slot 9-44)
         for (int i = 9; i < 45; i++) {
             ItemStack stack = handler.getSlot(i).getStack();
             if (stack.getItem() == Items.BONE) {
+                // Gunakan PICKUP untuk memindahkan item
                 mc.interactionManager.clickSlot(handler.syncId, i, 0, SlotActionType.PICKUP, mc.player);
                 mc.interactionManager.clickSlot(handler.syncId, 1, 0, SlotActionType.PICKUP, mc.player);
+
+                // Balikkan sisa item di cursor jika ada
                 if (!handler.getCursorStack().isEmpty()) {
                     mc.interactionManager.clickSlot(handler.syncId, i, 0, SlotActionType.PICKUP, mc.player);
                 }

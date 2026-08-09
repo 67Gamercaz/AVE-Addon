@@ -3,6 +3,7 @@ package com.ave.addon.modules;
 import meteordevelopment.meteorclient.events.render.Render2DEvent;
 import meteordevelopment.meteorclient.events.render.Render3DEvent;
 import meteordevelopment.meteorclient.events.world.TickEvent;
+import meteordevelopment.meteorclient.renderer.Renderer3D;
 import meteordevelopment.meteorclient.renderer.ShapeMode;
 import meteordevelopment.meteorclient.renderer.text.TextRenderer;
 import meteordevelopment.meteorclient.settings.*;
@@ -60,7 +61,7 @@ public class SpawnerFinderModule extends Module {
         .build()
     );
 
-    // --- SLIDER BARU: FILL OPACITY (0.001 - 100.000) ---
+    // --- SLIDER FILL OPACITY ---
     private final Setting<Double> fillOpacity = sgGeneral.add(new DoubleSetting.Builder()
         .name("fill-opacity")
         .description("Opacity percentage of the fill highlight (0.001% - 100%).")
@@ -162,7 +163,6 @@ public class SpawnerFinderModule extends Module {
         SettingColor baseColor = colorHighlights.get();
         Color outlineColor = new Color(baseColor.r, baseColor.g, baseColor.b, baseColor.a);
 
-        // Konversi nilai slider (0.001 - 100.000%) ke Alpha RGB (0 - 255)
         int alpha = (int) Math.min(255, Math.max(0, Math.round((fillOpacity.get() / 100.0) * 255)));
         Color fillColor = new Color(baseColor.r, baseColor.g, baseColor.b, alpha);
 
@@ -172,7 +172,7 @@ public class SpawnerFinderModule extends Module {
         for (BlockPos pos : spawners.keySet()) {
             if (!tempSave.get() && !mc.world.isChunkLoaded(pos.getX() >> 4, pos.getZ() >> 4)) continue;
 
-            // 1. RENDER BOX SPAWNER
+            // 1. RENDER BOX SPAWNER (Menggunakan event.renderer langsung)
             event.renderer.box(
                 pos.getX(), pos.getY(), pos.getZ(),
                 pos.getX() + 1, pos.getY() + 1, pos.getZ() + 1,
@@ -182,7 +182,7 @@ public class SpawnerFinderModule extends Module {
                 0
             );
 
-            // 2. RENDER BEACON BEAM (SILINDER 3D)
+            // 2. RENDER BEACON BEAM
             if (highlightsUp.get()) {
                 double centerX = pos.getX() + 0.5;
                 double centerZ = pos.getZ() + 0.5;
@@ -200,7 +200,6 @@ public class SpawnerFinderModule extends Module {
                     double x2 = centerX + beamRadius * Math.cos(angle2);
                     double z2 = centerZ + beamRadius * Math.sin(angle2);
 
-                    // Render Fill Silinder jika toggle 'fill-the-highlight' aktif & alpha > 0
                     if (fillHighlight.get() && alpha > 0) {
                         event.renderer.quad(
                             x1, startY, z1,
@@ -211,7 +210,6 @@ public class SpawnerFinderModule extends Module {
                         );
                     }
 
-                    // Render Outline Silinder
                     event.renderer.line(x1, startY, z1, x2, startY, z2, outlineColor);
                     event.renderer.line(x1, endY, z1, x2, endY, z2, outlineColor);
                     event.renderer.line(x1, startY, z1, x1, endY, z1, outlineColor);

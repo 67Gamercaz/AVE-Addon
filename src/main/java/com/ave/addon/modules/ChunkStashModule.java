@@ -20,6 +20,7 @@ import net.minecraft.block.Blocks;
 import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.toast.SystemToast;
+import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.ChunkPos;
@@ -30,12 +31,16 @@ import net.minecraft.world.chunk.WorldChunk;
 import org.joml.Vector3d;
 
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 @SuppressWarnings({"unused", "SpellCheckingInspection"})
 public class ChunkStashModule extends Module {
     private final SettingGroup sgGeneral = settings.getDefaultGroup();
-    private final SettingGroup sgPerformance = settings.createGroup("Performance");
-    private final SettingGroup sgUtility = settings.createGroup("Utility");
+    private final SettingGroup sgPerformance = settings.createGroup("Performance & Threading");
+    private final SettingGroup sgUtility = settings.createGroup("Utility & Alerts");
+    private final SettingGroup sgStorage = settings.createGroup("Session Storage");
 
     // --- STATIC WEIGHT TABLE ---
     private static final Reference2IntOpenHashMap<Block> BLOCK_WEIGHTS = new Reference2IntOpenHashMap<>();
@@ -58,10 +63,17 @@ public class ChunkStashModule extends Module {
     }
 
     // --- PERFORMANCE SETTINGS ---
+    private final Setting<Boolean> asyncScanning = sgPerformance.add(new BoolSetting.Builder()
+        .name("async-scanning")
+        .description("Processes chunk scans in a background thread to prevent lag spikes.")
+        .defaultValue(true)
+        .build()
+    );
+
     private final Setting<Integer> scanDelay = sgPerformance.add(new IntSetting.Builder()
         .name("scan-delay-ticks")
-        .description("Delay in ticks between normal scans (set lower for faster scanning).")
-        .defaultValue(2) // Diturunkan dari 10 ke 2 agar jauh lebih responsif
+        .description("Delay in ticks between normal scans.")
+        .defaultValue(2)
         .min(0)
         .max(100)
         .sliderMin(0)
@@ -71,10 +83,10 @@ public class ChunkStashModule extends Module {
 
     private final Setting<Integer> chunksPerTick = sgPerformance.add(new IntSetting.Builder()
         .name("chunks-per-tick")
-        .description("Maximum new chunks to scan per execution (increase for Elytra flying).")
-        .defaultValue(8) // Scan sekaligus 8 chunk terdekat per siklus
+        .description("Maximum new chunks to scan per execution.")
+        .defaultValue(8)
         .min(1)
-        .max(32)
+        .max(128)
         .sliderMin(1)
         .sliderMax(16)
         .build()
@@ -92,6 +104,28 @@ public class ChunkStashModule extends Module {
     );
 
     // --- GENERAL SETTINGS ---
+    private final Setting<Integer> minY = sgGeneral.add(new IntSetting.Builder()
+        .name("min-y")
+        .description("Minimum Y height (bottom level) to scan for blocks. Blocks below this Y level will be ignored.")
+        .defaultValue(-64)
+        .min(-64)
+        .max(319)
+        .sliderMin(-64)
+        .sliderMax(319)
+        .build()
+    );
+
+    private final Setting<Integer> maxY = sgGeneral.add(new IntSetting.Builder()
+        .name("max-y")
+        .description("Maximum Y height (top level) to scan for blocks. Blocks above this Y level will be ignored.")
+        .defaultValue(319)
+        .min(-64)
+        .max(319)
+        .sliderMin(-64)
+        .sliderMax(319)
+        .build()
+    );
+
     private final Setting<Boolean> manualThreeDim = sgGeneral.add(new BoolSetting.Builder()
         .name("manual-for-three-dimension")
         .description("Separate block pickers for Overworld, Nether, and The End.")
@@ -203,6 +237,14 @@ public class ChunkStashModule extends Module {
         .build()
     );
 
+    // --- SESSION STORAGE SETTINGS ---
+    private final Setting<Boolean> saveStashSession = sgStorage.add(new BoolSetting.Builder()
+        .name("save-stash-session")
+        .description("Retains discovered stash chunk history throughout the game session instead of clearing on module toggle.")
+        .defaultValue(true)
+        .build()
+    );
+
     // --- UTILITY SETTINGS ---
     public enum MsgMode {
         Toast, Chat, All
@@ -220,6 +262,20 @@ public class ChunkStashModule extends Module {
         .description("Notification display mode.")
         .defaultValue(MsgMode.All)
         .visible(msgToggle::get)
+        .build()
+    );
+
+    private final Setting<Boolean> playSound = sgUtility.add(new BoolSetting.Builder()
+        .name("play-sound")
+        .description("Play an orb pickup sound alert when a stash is detected.")
+        .defaultValue(true)
+        .build()
+    );
+
+    private final Setting<Boolean> autoCopyCoords = sgUtility.add(new BoolSetting.Builder()
+        .name("auto-copy-coords")
+        .description("Automatically copies stash coordinates to clipboard when detected.")
+        .defaultValue(false)
         .build()
     );
 
@@ -325,13 +381,12 @@ public class ChunkStashModule extends Module {
         .build()
     );
 
-    // Cache & State Tracking
-    private final Map<ChunkPos, Integer> chunkScores = new HashMap<>();
-    private final Set<ChunkPos> scannedChunks = new HashSet<>();
-    private final Set<ChunkPos> notifiedChunks = new HashSet<>();
+    // Concurrent Thread-Safe Collections
+    private final Map<ChunkPos, Integer> chunkScores = new ConcurrentHashMap<>();
+    private final Set<ChunkPos> scannedChunks = Collections.newSetFromMap(new ConcurrentHashMap<>());
+    private final Set<ChunkPos> notifiedChunks = Collections.newSetFromMap(new ConcurrentHashMap<>());
 
-    // Fast O(1) Set Caching
-    private final Set<Block> activeFinderSet = new ReferenceOpenHashSet<>();
+    private ExecutorService scanExecutor;
     private int timer = 0;
     private int recheckTimer = 0;
 
@@ -341,18 +396,30 @@ public class ChunkStashModule extends Module {
 
     @Override
     public void onActivate() {
-        scannedChunks.clear();
-        chunkScores.clear();
-        notifiedChunks.clear();
+        if (!saveStashSession.get()) {
+            scannedChunks.clear();
+            chunkScores.clear();
+            notifiedChunks.clear();
+        }
+
         timer = 0;
         recheckTimer = 0;
+
+        // Initialize Background Thread Pool (2 Threads)
+        scanExecutor = Executors.newFixedThreadPool(2);
     }
 
     @Override
     public void onDeactivate() {
-        scannedChunks.clear();
-        chunkScores.clear();
-        notifiedChunks.clear();
+        if (!saveStashSession.get()) {
+            scannedChunks.clear();
+            chunkScores.clear();
+            notifiedChunks.clear();
+        }
+
+        if (scanExecutor != null && !scanExecutor.isShutdown()) {
+            scanExecutor.shutdownNow();
+        }
     }
 
     private int getBlockWeight(Block block) {
@@ -371,9 +438,9 @@ public class ChunkStashModule extends Module {
             }
         }
 
-        // Bypassing Delay jika player sedang terbang memakai Elytra
-        boolean isFallFlying = mc.player.isGliding();
-        if (!isFallFlying) {
+        boolean isGliding = mc.player.isGliding();
+
+        if (!isGliding) {
             timer++;
             if (timer < scanDelay.get()) return;
             timer = 0;
@@ -382,13 +449,15 @@ public class ChunkStashModule extends Module {
         ChunkPos playerChunk = mc.player.getChunkPos();
         int renderDistance = mc.options.getClampedViewDistance();
 
-        List<Block> activeList = getActiveFinderList();
-        activeFinderSet.clear();
-        activeFinderSet.addAll(activeList);
+        if (chunkScores.size() > 800 && !saveStashSession.get()) {
+            chunkScores.keySet().removeIf(cPos -> Math.abs(cPos.x - playerChunk.x) > renderDistance * 3 || Math.abs(cPos.z - playerChunk.z) > renderDistance * 3);
+            scannedChunks.removeIf(cPos -> Math.abs(cPos.x - playerChunk.x) > renderDistance * 3 || Math.abs(cPos.z - playerChunk.z) > renderDistance * 3);
+        }
 
+        List<Block> activeList = getActiveFinderList();
+        Set<Block> activeFinderSet = new ReferenceOpenHashSet<>(activeList);
         Set<Block> storageSet = new ReferenceOpenHashSet<>(storageBlock.get());
 
-        // 1. KUMPULKAN DAN URUTKAN CHUNK DARIPADA TERDEKAT KE TERJAUH (SPIRAL SCAN)
         List<ChunkPos> candidates = new ArrayList<>();
         for (int x = -renderDistance; x <= renderDistance; x++) {
             for (int z = -renderDistance; z <= renderDistance; z++) {
@@ -399,13 +468,22 @@ public class ChunkStashModule extends Module {
             }
         }
 
-        // Sorting kandidat chunk berdasarkan jarak Euclidian ke player
-        candidates.sort(Comparator.comparingInt(c ->
-            (c.x - playerChunk.x) * (c.x - playerChunk.x) + (c.z - playerChunk.z) * (c.z - playerChunk.z)
-        ));
+        if (isGliding) {
+            double lookX = mc.player.getRotationVector().x;
+            double lookZ = mc.player.getRotationVector().z;
 
-        // 2. SCAN SECARA BURST (BEBERAPA CHUNK TERDEKAT PER TICK)
-        int maxChunksToScan = isFallFlying ? chunksPerTick.get() * 2 : chunksPerTick.get();
+            candidates.sort((c1, c2) -> {
+                double dot1 = (c1.x - playerChunk.x) * lookX + (c1.z - playerChunk.z) * lookZ;
+                double dot2 = (c2.x - playerChunk.x) * lookX + (c2.z - playerChunk.z) * lookZ;
+                return Double.compare(dot2, dot1);
+            });
+        } else {
+            candidates.sort(Comparator.comparingInt(c ->
+                (c.x - playerChunk.x) * (c.x - playerChunk.x) + (c.z - playerChunk.z) * (c.z - playerChunk.z)
+            ));
+        }
+
+        int maxChunksToScan = isGliding ? chunksPerTick.get() * 4 : chunksPerTick.get();
         int scannedThisTick = 0;
 
         for (ChunkPos cPos : candidates) {
@@ -417,78 +495,98 @@ public class ChunkStashModule extends Module {
             scannedChunks.add(cPos);
             scannedThisTick++;
 
-            int currentScore = 0;
-            boolean portalFoundInChunk = false;
-
-            // STORAGE SCORE
-            int storageCountInChunk = 0;
-            for (BlockEntity be : chunk.getBlockEntities().values()) {
-                Block block = be.getCachedState().getBlock();
-                if (storageSet.contains(block)) {
-                    storageCountInChunk++;
-                }
+            if (asyncScanning.get() && scanExecutor != null && !scanExecutor.isShutdown()) {
+                scanExecutor.submit(() -> processChunkScan(chunk, cPos, activeFinderSet, storageSet));
+            } else {
+                processChunkScan(chunk, cPos, activeFinderSet, storageSet);
             }
+        }
+    }
 
-            if (storageCountInChunk > storageCount.get()) {
-                currentScore += (storageCountInChunk - storageCount.get()) * 5;
+    private void processChunkScan(WorldChunk chunk, ChunkPos cPos, Set<Block> activeFinderSet, Set<Block> storageSet) {
+        if (mc.world == null) return;
+
+        int currentScore = 0;
+        boolean portalFoundInChunk = false;
+
+        // Batas Y dunia yang aman & kompatibel di Fabric 1.21.11
+        int worldMinY = mc.world.getBottomY();
+        int worldMaxY = mc.world.getBottomY() + mc.world.getHeight() - 1;
+
+        int userMinY = Math.min(minY.get(), maxY.get());
+        int userMaxY = Math.max(minY.get(), maxY.get());
+
+        int lowerY = Math.clamp(userMinY, worldMinY, worldMaxY);
+        int upperY = Math.clamp(userMaxY, worldMinY, worldMaxY);
+
+        // STORAGE SCORE
+        int storageCountInChunk = 0;
+        for (BlockEntity be : chunk.getBlockEntities().values()) {
+            int blockY = be.getPos().getY();
+            if (blockY < lowerY || blockY > upperY) continue;
+
+            Block block = be.getCachedState().getBlock();
+            if (storageSet.contains(block)) {
+                storageCountInChunk++;
             }
+        }
 
-            // FINDER BLOCK SCORE & CHUNK PORTAL CHECK
-            if ((chunkProofStash.get() && !activeFinderSet.isEmpty()) || chunkPortal.get()) {
-                int startX = cPos.getStartX();
-                int startZ = cPos.getStartZ();
-                int minY = mc.world.getBottomY();
-                int maxY = Math.min(mc.world.getTopYInclusive(), 319);
+        if (storageCountInChunk > storageCount.get()) {
+            currentScore += (storageCountInChunk - storageCount.get()) * 5;
+        }
 
-                BlockPos.Mutable mutablePos = new BlockPos.Mutable();
+        // FINDER BLOCK SCORE & CHUNK PORTAL CHECK
+        if ((chunkProofStash.get() && !activeFinderSet.isEmpty()) || chunkPortal.get()) {
+            int startX = cPos.getStartX();
+            int startZ = cPos.getStartZ();
 
-                for (int bx = 0; bx < 16; bx++) {
-                    for (int bz = 0; bz < 16; bz++) {
-                        int worldX = startX + bx;
-                        int worldZ = startZ + bz;
-                        int topYAtBlock = mc.world.getTopY(Heightmap.Type.WORLD_SURFACE, worldX, worldZ);
+            BlockPos.Mutable mutablePos = new BlockPos.Mutable();
 
-                        for (int by = minY; by <= topYAtBlock && by <= maxY; by++) {
-                            mutablePos.set(worldX, by, worldZ);
-                            Block block = chunk.getBlockState(mutablePos).getBlock();
+            for (int bx = 0; bx < 16; bx++) {
+                for (int bz = 0; bz < 16; bz++) {
+                    int worldX = startX + bx;
+                    int worldZ = startZ + bz;
 
-                            if (chunkProofStash.get() && activeFinderSet.contains(block)) {
-                                currentScore += getBlockWeight(block);
-                            }
+                    for (int by = lowerY; by <= upperY; by++) {
+                        mutablePos.set(worldX, by, worldZ);
+                        Block block = chunk.getBlockState(mutablePos).getBlock();
 
-                            if (chunkPortal.get() && !portalFoundInChunk) {
-                                if (block == Blocks.NETHER_PORTAL || block == Blocks.END_PORTAL || block == Blocks.END_PORTAL_FRAME) {
-                                    portalFoundInChunk = true;
-                                }
+                        if (chunkProofStash.get() && activeFinderSet.contains(block)) {
+                            currentScore += getBlockWeight(block);
+                        }
+
+                        if (chunkPortal.get() && !portalFoundInChunk) {
+                            if (block == Blocks.NETHER_PORTAL || block == Blocks.END_PORTAL || block == Blocks.END_PORTAL_FRAME) {
+                                portalFoundInChunk = true;
                             }
                         }
                     }
                 }
             }
+        }
 
-            if (portalFoundInChunk) {
-                currentScore += 32;
+        if (portalFoundInChunk) {
+            currentScore += 32;
+        }
+
+        // SCORE LOGIC UPDATE
+        int finalScore = currentScore;
+        if (chunkScores.containsKey(cPos)) {
+            int oldScore = chunkScores.get(cPos);
+            if (lockHighScore.get() && finalScore < oldScore) {
+                finalScore = oldScore;
             }
+        }
 
-            // LOGIKA UPDATE SCORE
-            int finalScore = currentScore;
-            if (chunkScores.containsKey(cPos)) {
-                int oldScore = chunkScores.get(cPos);
-                if (lockHighScore.get() && finalScore < oldScore) {
-                    finalScore = oldScore;
-                }
+        if (finalScore > 0) {
+            chunkScores.put(cPos, finalScore);
+
+            if (finalScore >= chunkFinderScore.get() && msgToggle.get() && !notifiedChunks.contains(cPos)) {
+                sendNotification(cPos);
+                notifiedChunks.add(cPos);
             }
-
-            if (finalScore > 0) {
-                chunkScores.put(cPos, finalScore);
-
-                if (finalScore >= chunkFinderScore.get() && msgToggle.get() && !notifiedChunks.contains(cPos)) {
-                    sendNotification(cPos);
-                    notifiedChunks.add(cPos);
-                }
-            } else if (!lockHighScore.get()) {
-                chunkScores.remove(cPos);
-            }
+        } else if (!lockHighScore.get()) {
+            chunkScores.remove(cPos);
         }
     }
 
@@ -506,19 +604,32 @@ public class ChunkStashModule extends Module {
     }
 
     private void sendNotification(ChunkPos pos) {
-        String coordsText = pos.x + ", " + pos.z;
+        String coordsText = pos.getCenterX() + ", " + pos.getCenterZ();
 
         if (msgMode.get() == MsgMode.Chat || msgMode.get() == MsgMode.All) {
-            info("Found a Stash at Chunk " + coordsText);
+            info("Found a Stash at Chunk " + pos.x + ", " + pos.z + " (Block: " + coordsText + ")");
         }
 
         if (msgMode.get() == MsgMode.Toast || msgMode.get() == MsgMode.All) {
-            SystemToast.add(
-                mc.getToastManager(),
-                SystemToast.Type.PERIODIC_NOTIFICATION,
-                Text.literal("§dChunk Stash"),
-                Text.literal("Found a Stash on Chunk " + coordsText)
-            );
+            try {
+                if (mc.getToastManager() != null) {
+                    SystemToast.add(
+                        mc.getToastManager(),
+                        SystemToast.Type.PERIODIC_NOTIFICATION,
+                        Text.literal("§dChunk Stash"),
+                        Text.literal("Found a Stash on Chunk " + pos.x + ", " + pos.z)
+                    );
+                }
+            } catch (Exception ignored) {
+            }
+        }
+
+        if (playSound.get() && mc.player != null) {
+            mc.player.playSound(SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP, 1.0f, 1.0f);
+        }
+
+        if (autoCopyCoords.get()) {
+            mc.keyboard.setClipboard(coordsText);
         }
     }
 
@@ -527,7 +638,7 @@ public class ChunkStashModule extends Module {
         if (mc.world == null || mc.player == null || chunkScores.isEmpty()) return;
 
         SettingColor baseColor = chunkColor.get();
-        int alpha = Math.clamp(Math.round(chunkOpacity.get() * 255), 0, 255);
+        int alpha = Math.clamp((int) (chunkOpacity.get() * 255.0), 0, 255);
 
         Color fillColor = new Color(baseColor.r, baseColor.g, baseColor.b, alpha);
         Color lineColor = new Color(baseColor.r, baseColor.g, baseColor.b, baseColor.a);
@@ -570,7 +681,6 @@ public class ChunkStashModule extends Module {
         int renderDistSq = (mc.options.getClampedViewDistance() + 2) * 16;
         renderDistSq *= renderDistSq;
 
-        // 1. Render Chunk Point Debug (Text Point di Atas Chunk)
         if (chunkPointDebug.get()) {
             for (Map.Entry<ChunkPos, Integer> entry : chunkScores.entrySet()) {
                 ChunkPos pos = entry.getKey();
@@ -605,7 +715,6 @@ public class ChunkStashModule extends Module {
             }
         }
 
-        // --- 2. CHUNK TRACER (FILTERED SINGLE ARROW) ---
         if (chunkTracer.get()) {
             float screenCenterX = mc.getWindow().getScaledWidth() / 2.0f;
             float screenCenterY = mc.getWindow().getScaledHeight() / 2.0f;
@@ -628,35 +737,37 @@ public class ChunkStashModule extends Module {
                 double diffX = pos.getCenterX() - mc.player.getX();
                 double diffZ = pos.getCenterZ() - mc.player.getZ();
 
+                // FIX TRACER DIRECTION: Arah yaw target - yaw player
                 double targetYaw = Math.toDegrees(Math.atan2(diffZ, diffX)) - 90.0;
-                double deltaYaw = MathHelper.wrapDegrees(mc.player.getYaw() - targetYaw);
+                double deltaYaw = MathHelper.wrapDegrees(targetYaw - mc.player.getYaw());
                 double angleRad = Math.toRadians(deltaYaw - 90.0);
 
                 float dirX = (float) Math.cos(angleRad);
                 float dirY = (float) Math.sin(angleRad);
-                float perpX = -dirY;
-                float perpY = dirX;
 
                 if (score >= chunkFinderScore.get()) {
-                    drawNativeArrow(context, screenCenterX, screenCenterY, radiusNormal, dirX, dirY, perpX, perpY, colorWhite);
+                    drawNativeArrow(context, screenCenterX, screenCenterY, radiusNormal, dirX, dirY, colorWhite);
                 }
                 else if (chunkPointDebug.get()) {
-                    drawNativeArrow(context, screenCenterX, screenCenterY, radiusDebug, dirX, dirY, perpX, perpY, colorGray);
+                    drawNativeArrow(context, screenCenterX, screenCenterY, radiusDebug, dirX, dirY, colorGray);
                 }
             }
         }
     }
 
-    private void drawNativeArrow(DrawContext context, float centerX, float centerY, float radius, float dirX, float dirY, float perpX, float perpY, int color) {
+    private void drawNativeArrow(DrawContext context, float centerX, float centerY, float radius, float dirX, float dirY, int color) {
         float tipX = centerX + dirX * radius;
         float tipY = centerY + dirY * radius;
         float size = 7.0f;
 
+        // Perpendicular vector (-dirY, dirX)
+        float perpX = -dirY;
+
         float leftX = tipX - dirX * size + perpX * (size * 0.5f);
-        float leftY = tipY - dirY * size + perpY * (size * 0.5f);
+        float leftY = tipY - dirY * size + dirX * (size * 0.5f);
 
         float rightX = tipX - dirX * size - perpX * (size * 0.5f);
-        float rightY = tipY - dirY * size - perpY * (size * 0.5f);
+        float rightY = tipY - dirY * size - dirX * (size * 0.5f);
 
         drawPixelLine(context, tipX, tipY, leftX, leftY, color);
         drawPixelLine(context, tipX, tipY, rightX, rightY, color);

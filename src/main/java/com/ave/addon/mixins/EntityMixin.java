@@ -21,21 +21,21 @@ public abstract class EntityMixin {
         }
     }
 
-    @Inject(method = {"changeLookDirection", "method_5735"}, at = @At("HEAD"), cancellable = true)
-    private void onChangeLookDirection(double x, double y, CallbackInfo ci) {
+    @Inject(method = "changeLookDirection", at = @At("HEAD"), cancellable = true)
+    private void onChangeLookDirection(double cursorDeltaX, double cursorDeltaY, CallbackInfo ci) {
         if (FreecamPlus.isActive && (Object) this == MinecraftClient.getInstance().player) {
-            FreecamPlus.targetTextYaw += (float) x * 0.15F;
-            FreecamPlus.targetTextPitch += (float) y * 0.15F;
+            // FIX: Yaw ditambah, Pitch ditambah (menyesuaikan kontrol mouse Minecraft standar)
+            FreecamPlus.targetTextYaw += (float) (cursorDeltaX * 0.15F);
+            FreecamPlus.targetTextPitch += (float) (cursorDeltaY * 0.15F);
 
-            if (FreecamPlus.targetTextPitch > 90.0F) FreecamPlus.targetTextPitch = 90.0F;
-            if (FreecamPlus.targetTextPitch < -90.0F) FreecamPlus.targetTextPitch = -90.0F;
+            // Clamp pitch agar kamera tidak berputar terbalik
+            FreecamPlus.targetTextPitch = Math.max(-90.0F, Math.min(90.0F, FreecamPlus.targetTextPitch));
 
             ci.cancel();
         }
     }
 
-    // Kunci total bodi asli agar tidak bisa melakukan visualisasi animasi jongkok
-    @Inject(method = {"isSneaking", "method_5715"}, at = @At("HEAD"), cancellable = true)
+    @Inject(method = "isSneaking", at = @At("HEAD"), cancellable = true)
     private void onIsSneaking(CallbackInfoReturnable<Boolean> cir) {
         if (FreecamPlus.isActive && (Object) this == MinecraftClient.getInstance().player) {
             cir.setReturnValue(false);

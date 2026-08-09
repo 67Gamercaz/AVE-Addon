@@ -1,7 +1,10 @@
 package com.ave.addon;
 
+import com.ave.addon.commands.AveCommand;
+import com.ave.addon.config.ConfigManager;
 import com.ave.addon.modules.*;
 import meteordevelopment.meteorclient.addons.MeteorAddon;
+import meteordevelopment.meteorclient.commands.Commands;
 import meteordevelopment.meteorclient.systems.modules.Category;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.systems.modules.Modules;
@@ -16,24 +19,41 @@ public class AVEAddon extends MeteorAddon {
 
     @Override
     public void onInitialize() {
-        LOG.info("Initializing AVE Addon Modules...");
+        LOG.info("Initializing AVE Addon Modules & Commands...");
 
+        // 1. Register Semua Modul Addon
         Modules modules = Modules.get();
 
         List<Module> moduleList = List.of(
-            new AntiTrap(CATEGORY),
+            //new KeyResolutionOverrideModule(CATEGORY),
+            //new AntiTrap(CATEGORY),
+            new AutoCraftBoneBlockModule(CATEGORY),
+            new AutoCraftBoneMealModule(CATEGORY),
             new ChunkStashModule(CATEGORY),
             new CoordinatesModule(CATEGORY),
+            new DisableAOModule(CATEGORY),
             new DisconnectButton(CATEGORY),
             new FreecamPlus(CATEGORY),
             new FreelookPlus(CATEGORY),
             new HandViewPlusModule(CATEGORY),
+            new NoClipBoatModule(CATEGORY),
+            new NoSignGuiModule(CATEGORY),
             new SpawnerFinderModule(CATEGORY),
-            new AutoCraftBoneBlockModule(CATEGORY),
-            new AutoCraftBoneMealModule(CATEGORY)
+            new PlayerOnlineList(CATEGORY),
+            new ModifiedScoreboard(CATEGORY),
+            new ScreenTweaks(CATEGORY),
+            new GetTrident(CATEGORY)
         );
 
         moduleList.forEach(modules::add);
+
+        // 2. Register Custom Command (.ave export / .ave import)
+        Commands.add(new AveCommand());
+
+        // 3. Inisialisasi Folder .minecraft/AVE_Addon/Config/
+        if (!ConfigManager.CONFIG_DIR.exists()) {
+            ConfigManager.CONFIG_DIR.mkdirs();
+        }
     }
 
     @Override

@@ -8,9 +8,9 @@
     "gamercaz"
   ],
   "contact": {
-    "sources": "https://github.com/MeteorDevelopment/meteor-addon-template"
+    "sources": "https://github.com/Arvie1290/AVE-Addon/"
   },
-  "icon": "assets/ave/icon.png",
+  "icon": "assets/icon_logo.png",
   "environment": "client",
   "entrypoints": {
     "meteor": [
