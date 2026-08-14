@@ -93,6 +93,16 @@ public class AutoCraftBoneBlockModule extends Module {
         info("AutoCraftBoneBlock activated. Monitoring inventory and nearby Crafting Tables...");
     }
 
+    @Override
+    public void onDeactivate() {
+        // Safety protocol saat modul dimatikan: Bersihkan kursor jika ada item tersangkut
+        if (mc.player != null && mc.player.currentScreenHandler != null) {
+            if (!mc.player.currentScreenHandler.getCursorStack().isEmpty()) {
+                clearCursorToGround(mc.player.currentScreenHandler);
+            }
+        }
+    }
+
     private void resetTimer() {
         if (delayRandom.get()) {
             int seconds = random.nextInt(10) + 1;
@@ -119,6 +129,12 @@ public class AutoCraftBoneBlockModule extends Module {
         boolean currentIsCraftingScreen = mc.currentScreen instanceof CraftingScreen;
         CraftingScreenHandler handler = currentIsCraftingScreen ? ((CraftingScreen) mc.currentScreen).getScreenHandler() : null;
 
+        // --- SAFETY PROTOCOL 1: Anti-Stuck Cursor Handling ---
+        if (handler != null && !handler.getCursorStack().isEmpty()) {
+            clearCursorToGround(handler);
+            return;
+        }
+
         // Hitung total material (Inventory + Slot Crafting Grid jika sedang buka GUI)
         int totalBoneMeal = getTotalBoneMealCount(handler);
 
@@ -144,7 +160,7 @@ public class AutoCraftBoneBlockModule extends Module {
             noMaterialTicks = 0;
         }
 
-        // Detect Unexpected GUI Closure
+        // --- SAFETY PROTOCOL 2: Detect Unexpected GUI Closure ---
         if (wasInCraftingScreen && !currentIsCraftingScreen) {
             guiCloseCount++;
             sendStatus("Crafting Table closed unexpectedly (" + guiCloseCount + "/4).", true);
@@ -159,7 +175,7 @@ public class AutoCraftBoneBlockModule extends Module {
 
         BlockPos tablePos = findNearbyCraftingTable();
         if (tablePos == null) {
-            sendStatus("No Crafting Table found nearby! Disabling module...", true);
+            sendStatus("No Crafting Table found nearby! Safety triggered. Disabling module...", true);
             toggle();
             return;
         }
@@ -198,38 +214,58 @@ public class AutoCraftBoneBlockModule extends Module {
 
         ItemStack outputStack = handler.getSlot(0).getStack();
 
-        // --- SAFETY CHECK SYSTEM ---
+        // --- SAFETY PROTOCOL 3: Output Safety Guard ---
         if (!outputStack.isEmpty()) {
-            // Jika output terdeteksi White Dye atau item selain Bone Block -> TOLAK & TUNGGU!
-            if (outputStack.getItem() == Items.WHITE_DYE) {
-                sendStatus("Safety Triggered: Detected White Dye in output slot! Waiting for full Bone Block recipe...", true);
-                flushOutputAndGrid(handler, 10); // Kembalikan isi grid ke inventory agar tidak ter-craft jadi dye
+            // Mencegah keliru crafting menjadi White Dye atau item salah lainnya
+            if (outputStack.getItem() != Items.BONE_BLOCK) {
+                sendStatus("Safety Triggered: Invalid output (" + outputStack.getItem().getName().getString() + ") detected! Flushing grid to inventory...", true);
+                flushOutputAndGrid(handler, 10);
                 resetTimer();
                 return;
             }
 
-            // HANYA DROP JIKA OUTPUT BENAR-BENAR BONE BLOCK
-            if (outputStack.getItem() == Items.BONE_BLOCK) {
-                if (autoDropCraft.get()) {
-                    dropOutputToGround(handler);
-                    sendStatus("Crafted Bone Block -> Dropped output directly to ground.", false);
-                } else {
-                    if (mc.player.getInventory().getEmptySlot() == -1) {
-                        sendStatus("Inventory is full! AutoCraftBoneBlock disabled.", true);
-                        toggle();
-                        return;
-                    }
-
-                    if (mc.interactionManager != null) {
-                        mc.interactionManager.clickSlot(handler.syncId, 0, 0, SlotActionType.QUICK_MOVE, mc.player);
-                        sendStatus("Crafted Bone Block -> Moved output to inventory.", false);
-                    }
+            // HANYA DROP / MOVE JIKA OUTPUT BENAR-BENAR BONE BLOCK
+            if (autoDropCraft.get()) {
+                dropOutputToGround(handler);
+                sendStatus("Crafted Bone Block -> Dropped output directly to ground.", false);
+            } else {
+                if (mc.player.getInventory().getEmptySlot() == -1) {
+                    sendStatus("Inventory is full! Safety triggered. Disabling AutoCraftBoneBlock...", true);
+                    toggle();
+                    return;
                 }
-                guiCloseCount = 0;
+
+                if (mc.interactionManager != null) {
+                    mc.interactionManager.clickSlot(handler.syncId, 0, 0, SlotActionType.QUICK_MOVE, mc.player);
+                    sendStatus("Crafted Bone Block -> Moved output to inventory.", false);
+                }
             }
+            guiCloseCount = 0;
         }
 
         resetTimer();
+    }
+
+    /**
+     * Solusi Anti-Lag/Desync jika item tersangkut di kursor:
+     * Arahkan pandangan tepat ke bawah kaki, buang item dari kursor (Outside Click / Slot -999), lalu kembalikan sudut pandang.
+     */
+    private void clearCursorToGround(ScreenHandler handler) {
+        if (mc.interactionManager == null || mc.player == null) return;
+
+        float originalYaw = mc.player.getYaw();
+        float originalPitch = mc.player.getPitch();
+
+        // Arahkan pandangan ke kaki
+        mc.player.setPitch(90.0f);
+
+        // Klik slot -999 (di luar GUI) untuk melempar item dari kursor langsung ke tanah
+        mc.interactionManager.clickSlot(handler.syncId, -999, 0, SlotActionType.PICKUP, mc.player);
+        sendStatus("Cursor item stuck detected! Safety dropped item to ground at feet.", true);
+
+        // Kembalikan rotasi pandangan player
+        mc.player.setYaw(originalYaw);
+        mc.player.setPitch(originalPitch);
     }
 
     private void fillGridSmart(CraftingScreenHandler handler) {
@@ -254,16 +290,6 @@ public class AutoCraftBoneBlockModule extends Module {
         }
     }
 
-    private int findBoneMealSlot(CraftingScreenHandler handler) {
-        for (int i = 10; i < 46; i++) {
-            ItemStack stack = handler.getSlot(i).getStack();
-            if (stack.getItem() == Items.BONE_MEAL) {
-                return i;
-            }
-        }
-        return -1;
-    }
-
     private void dropOutputToGround(CraftingScreenHandler handler) {
         if (mc.interactionManager == null || mc.player == null) return;
         // Button 1 pada SlotActionType.THROW melempar seluruh isi stack (Drop Full Stack)
@@ -280,7 +306,7 @@ public class AutoCraftBoneBlockModule extends Module {
     private void flushOutputAndGrid(ScreenHandler handler, int gridSlots) {
         if (mc.interactionManager == null || mc.player == null) return;
 
-        // Jika output bukan bone block (misal dye), tarik kembali ke inventory, jangan di-drop!
+        // Pindahkan isi output slot ke inventory (jangan di-drop jika item bukan Bone Block)
         if (!handler.getSlot(0).getStack().isEmpty()) {
             mc.interactionManager.clickSlot(handler.syncId, 0, 0, SlotActionType.QUICK_MOVE, mc.player);
         }

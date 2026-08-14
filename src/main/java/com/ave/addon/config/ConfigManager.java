@@ -113,11 +113,12 @@ public class ConfigManager {
      * Import preset modul dari file .json
      */
     public static boolean importPreset(String fileName) {
-        if (!fileName.endsWith(".json")) fileName += ".json";
-        File targetFile = new File(CONFIG_DIR, fileName);
+        // Gunakan variable terpisah agar aman untuk Lambda (effectively final)
+        final String targetFileName = fileName.endsWith(".json") ? fileName : fileName + ".json";
+        File targetFile = new File(CONFIG_DIR, targetFileName);
 
         if (!targetFile.exists()) {
-            ChatUtils.error("§7[§cAVE§7] File §e" + fileName + " §ctidak ditemukan!");
+            ChatUtils.error("§7[§cAVE§7] File §e" + targetFileName + " §ctidak ditemukan!");
             return false;
         }
 
@@ -141,50 +142,53 @@ public class ConfigManager {
             // Buat Backup otomatis sebelum impor ditimpa
             createAutoBackup(targetFile);
 
-            int loadedModules = 0;
-            int loadedSettings = 0;
-            int skippedSettings = 0;
-
             JsonObject modulesJson = root.getAsJsonObject("modules");
 
-            for (Module module : Modules.get().getAll()) {
-                if (module.getClass().getName().startsWith("com.ave.addon") && modulesJson.has(module.name)) {
-                    JsonObject moduleData = modulesJson.getAsJsonObject(module.name);
+            // Jalankan impor langsung di Main Thread Minecraft agar aman & tidak error scope
+            MinecraftClient.getInstance().execute(() -> {
+                int loadedModules = 0;
+                int loadedSettings = 0;
+                int skippedSettings = 0;
 
-                    if (configVersion == 1) {
-                        // Safe Toggle Handling
-                        if (moduleData.has("active")) {
-                            boolean shouldBeActive = moduleData.get("active").getAsBoolean();
-                            if (module.isActive() != shouldBeActive) {
-                                if (shouldBeActive) module.toggle();
-                                else module.toggle();
+                for (Module module : Modules.get().getAll()) {
+                    if (module.getClass().getName().startsWith("com.ave.addon") && modulesJson.has(module.name)) {
+                        JsonObject moduleData = modulesJson.getAsJsonObject(module.name);
+
+                        if (configVersion == 1) {
+                            // Safe Toggle Handling
+                            if (moduleData.has("active")) {
+                                boolean shouldBeActive = moduleData.get("active").getAsBoolean();
+                                if (module.isActive() != shouldBeActive) {
+                                    module.toggle();
+                                }
                             }
-                        }
 
-                        if (moduleData.has("settings")) {
-                            JsonObject settingsJson = moduleData.getAsJsonObject("settings");
+                            if (moduleData.has("settings")) {
+                                JsonObject settingsJson = moduleData.getAsJsonObject("settings");
 
-                            for (SettingGroup group : module.settings) {
-                                for (Setting setting : group) {
-                                    if (settingsJson.has(setting.name)) {
-                                        boolean success = parseSettingFromJson(module, setting, settingsJson.get(setting.name));
-                                        if (success) {
-                                            loadedSettings++;
-                                        } else {
-                                            skippedSettings++;
+                                for (SettingGroup group : module.settings) {
+                                    for (Setting setting : group) {
+                                        if (settingsJson.has(setting.name)) {
+                                            boolean success = parseSettingFromJson(module, setting, settingsJson.get(setting.name));
+                                            if (success) {
+                                                loadedSettings++;
+                                            } else {
+                                                skippedSettings++;
+                                            }
                                         }
                                     }
                                 }
                             }
                         }
+
+                        loadedModules++;
                     }
-
-                    loadedModules++;
                 }
-            }
 
-            ChatUtils.info("§7[§cAVE§7] Preset §e" + fileName + " §7(by §b" + author + "§7) §aberhasil di-import!");
-            ChatUtils.info("§7 - Imported §a" + loadedModules + " §7modules | Loaded §a" + loadedSettings + " §7settings | Skipped §c" + skippedSettings + " §7unknown settings");
+                // Baris ini sekarang membaca targetFileName & variabel count dengan aman tanpa error merah
+                ChatUtils.info("§7[§cAVE§7] Preset §e" + targetFileName + " §7(by §b" + author + "§7) §aberhasil di-import!");
+                ChatUtils.info("§7 - Imported §a" + loadedModules + " §7modules | Loaded §a" + loadedSettings + " §7settings | Skipped §c" + skippedSettings + " §7unknown settings");
+            });
 
             return true;
         } catch (Exception e) {
@@ -256,36 +260,44 @@ public class ConfigManager {
     @SuppressWarnings("unchecked")
     private static boolean parseSettingFromJson(Module module, Setting setting, JsonElement element) {
         try {
+            boolean result = false;
+
             if (element.isJsonPrimitive()) {
                 JsonPrimitive primitive = element.getAsJsonPrimitive();
 
                 if (primitive.isBoolean() && setting.get() instanceof Boolean) {
                     setting.set(primitive.getAsBoolean());
-                    return true;
+                    result = true;
                 } else if (primitive.isNumber()) {
                     if (setting.get() instanceof Double) {
                         setting.set(primitive.getAsDouble());
-                        return true;
+                        result = true;
                     } else if (setting.get() instanceof Integer) {
                         setting.set(primitive.getAsInt());
-                        return true;
+                        result = true;
                     } else if (setting.get() instanceof Float) {
                         setting.set(primitive.getAsFloat());
-                        return true;
+                        result = true;
                     }
                 } else if (primitive.isString()) {
                     String strVal = primitive.getAsString();
 
-                    // Fix Enum parsing
-                    if (setting.get() instanceof Enum) {
+                    // Keybind Support
+                    if (setting.get() instanceof Keybind) {
+                        result = setting.parse(strVal);
+                    }
+                    // Enum Support
+                    else if (setting.get() instanceof Enum) {
                         for (Object enumConstant : setting.get().getClass().getEnumConstants()) {
                             if (((Enum<?>) enumConstant).name().equalsIgnoreCase(strVal)) {
                                 setting.set(enumConstant);
-                                return true;
+                                result = true;
+                                break;
                             }
                         }
+                    } else {
+                        result = setting.parse(strVal);
                     }
-                    return setting.parse(strVal);
                 }
             } else if (element.isJsonObject() && (setting.get() instanceof SettingColor || setting.get() instanceof Color)) {
                 // Parsing Color Objects
@@ -297,10 +309,11 @@ public class ConfigManager {
 
                 if (setting.get() instanceof SettingColor color) {
                     color.set(r, g, b, a);
+                    result = true;
                 } else if (setting.get() instanceof Color color) {
                     color.set(r, g, b, a);
+                    result = true;
                 }
-                return true;
             } else if (element.isJsonArray() && setting.get() instanceof Collection) {
                 // Parsing Collection / List Settings
                 JsonArray array = element.getAsJsonArray();
@@ -308,10 +321,17 @@ public class ConfigManager {
                 for (JsonElement item : array) {
                     strList.add(item.getAsString());
                 }
-                return setting.parse(String.join(",", strList));
+                result = setting.parse(String.join(",", strList));
+            } else {
+                result = setting.parse(element.toString());
             }
 
-            return setting.parse(element.toString());
+            // Trigger event listener internal agar UI/System Meteor membaca perubahan
+            if (result) {
+                setting.onChanged();
+            }
+
+            return result;
         } catch (Exception e) {
             ChatUtils.warning("§7[§cAVE§7] §cFailed loading setting: §e" + module.name + " §7-> §f" + setting.name);
             return false;

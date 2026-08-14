@@ -21,12 +21,11 @@ public class AVEAddon extends MeteorAddon {
     public void onInitialize() {
         LOG.info("Initializing AVE Addon Modules & Commands...");
 
-        // 1. Register Semua Modul Addon
         Modules modules = Modules.get();
 
         List<Module> moduleList = List.of(
-            //new KeyResolutionOverrideModule(CATEGORY),
-            //new AntiTrap(CATEGORY),
+            //new KeyResolutionOverrideModule(CATEGORY), // this make error!
+            new AntiTrap(CATEGORY),
             new AutoCraftBoneBlockModule(CATEGORY),
             new AutoCraftBoneMealModule(CATEGORY),
             new ChunkStashModule(CATEGORY),
@@ -47,10 +46,10 @@ public class AVEAddon extends MeteorAddon {
 
         moduleList.forEach(modules::add);
 
-        // 2. Register Custom Command (.ave export / .ave import)
+        // Register Custom Command from AVE Addon
         Commands.add(new AveCommand());
 
-        // 3. Inisialisasi Folder .minecraft/AVE_Addon/Config/
+        // Handler Folder .minecraft/AVE_Addon/Config/
         if (!ConfigManager.CONFIG_DIR.exists()) {
             ConfigManager.CONFIG_DIR.mkdirs();
         }

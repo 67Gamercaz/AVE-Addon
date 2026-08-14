@@ -5,12 +5,14 @@ import meteordevelopment.meteorclient.systems.modules.Modules;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
 import net.minecraft.registry.Registries;
 import net.minecraft.util.Identifier;
 
 import java.lang.management.ManagementFactory;
 import java.lang.management.MemoryMXBean;
 import java.text.DecimalFormat;
+import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -19,11 +21,11 @@ public class PlaceholderResolver {
     private static final MinecraftClient mc = MinecraftClient.getInstance();
     private static final long LOGIN_TIME = System.currentTimeMillis();
 
-    // REGEX PATTERNS
+    // REGEX PATTERNS (FIXED: Duplicate '_' inside character class [a-zA-Z0-9_])
     private static final Pattern CONDITIONAL_PATTERN = Pattern.compile("%if:([^?]+)\\?([^:]*):([^%]*)%");
-    private static final Pattern FORMATTER_PATTERN = Pattern.compile("%([a_zA_Z0_9_]+):([0-9.#]+)%");
-    private static final Pattern ITEM_COUNT_PATTERN = Pattern.compile("%item_count:([a_zA_Z0_9_]+)%");
-    private static final Pattern MODULE_STATUS_PATTERN = Pattern.compile("%module:([a_zA_Z0_9_]+)%");
+    private static final Pattern FORMATTER_PATTERN = Pattern.compile("%([a-zA-Z0-9_]+):([0-9.#]+)%");
+    private static final Pattern ITEM_COUNT_PATTERN = Pattern.compile("%item_count:([a-zA-Z0-9_]+)%");
+    private static final Pattern MODULE_STATUS_PATTERN = Pattern.compile("%module:([a-zA-Z0-9_]+)%");
 
     public static String parse(String text) {
         if (text == null || text.isEmpty()) return "";
@@ -36,7 +38,7 @@ public class PlaceholderResolver {
         // 2. RESOLVE FORMATTERS (%health:0%, %speed:0.00%, %x:0%, dll)
         result = resolveFormatters(result);
 
-        // 3. RESOLVE CONDITIONALS (%if:%health%<10?LOW:NORMAL%, %if:%module:FreecamPlus%==ON?🟢:🔴%)
+        // 3. RESOLVE CONDITIONALS (%if:%health%<10?LOW:NORMAL%, %if:%module:Freecam%==ON?🟢:🔴%)
         result = resolveConditionals(result);
 
         return result;
@@ -47,21 +49,21 @@ public class PlaceholderResolver {
 
         // --- DYNAMIC PARAMETERIZED PLACEHOLDERS ---
         Matcher itemMatcher = ITEM_COUNT_PATTERN.matcher(result);
-        StringBuffer itemBuffer = new StringBuffer();
+        StringBuilder itemBuffer = new StringBuilder();
         while (itemMatcher.find()) {
             String itemName = itemMatcher.group(1).toLowerCase();
             int count = getItemCount(itemName);
-            itemMatcher.appendReplacement(itemBuffer, String.valueOf(count));
+            itemMatcher.appendReplacement(itemBuffer, Matcher.quoteReplacement(String.valueOf(count)));
         }
         itemMatcher.appendTail(itemBuffer);
         result = itemBuffer.toString();
 
         Matcher moduleMatcher = MODULE_STATUS_PATTERN.matcher(result);
-        StringBuffer moduleBuffer = new StringBuffer();
+        StringBuilder moduleBuffer = new StringBuilder();
         while (moduleMatcher.find()) {
             String moduleName = moduleMatcher.group(1);
             String status = getModuleStatus(moduleName);
-            moduleMatcher.appendReplacement(moduleBuffer, status);
+            moduleMatcher.appendReplacement(moduleBuffer, Matcher.quoteReplacement(status));
         }
         moduleMatcher.appendTail(moduleBuffer);
         result = moduleBuffer.toString();
@@ -71,7 +73,6 @@ public class PlaceholderResolver {
             ItemStack mainHand = mc.player.getMainHandStack();
             ItemStack offHand = mc.player.getOffHandStack();
 
-            // FIXED 1.21.11 Yarn Mappings: getArmor() & getSelectedSlot()
             result = result.replace("%player%", mc.player.getName().getString())
                 .replace("%health%", String.valueOf(mc.player.getHealth()))
                 .replace("%max_health%", String.valueOf(mc.player.getMaxHealth()))
@@ -84,7 +85,7 @@ public class PlaceholderResolver {
                 .replace("%offhand%", offHand.isEmpty() ? "Air" : offHand.getName().getString())
                 .replace("%free_slots%", String.valueOf(getFreeInventorySlots()));
 
-            // Coords, World & Rotation (FIXED Direction.asString())
+            // Coords, World & Rotation
             result = result.replace("%x%", String.valueOf(mc.player.getX()))
                 .replace("%y%", String.valueOf(mc.player.getY()))
                 .replace("%z%", String.valueOf(mc.player.getZ()))
@@ -95,10 +96,11 @@ public class PlaceholderResolver {
                 .replace("%biome%", getBiomeName())
                 .replace("%light_level%", String.valueOf(mc.world.getLightLevel(mc.player.getBlockPos())));
 
-            // Movement & Combat (FIXED lastRenderX & lastRenderZ)
+            // Movement & Combat (FIXED 1.21.11 Yarn: lastRenderX & lastRenderZ)
             double dx = mc.player.getX() - mc.player.lastRenderX;
             double dz = mc.player.getZ() - mc.player.lastRenderZ;
             double speedBps = Math.sqrt(dx * dx + dz * dz) * 20.0;
+
             result = result.replace("%speed%", String.valueOf(speedBps))
                 .replace("%on_ground%", String.valueOf(mc.player.isOnGround()))
                 .replace("%fall_distance%", String.valueOf(mc.player.fallDistance))
@@ -123,7 +125,7 @@ public class PlaceholderResolver {
         MemoryMXBean memoryBean = ManagementFactory.getMemoryMXBean();
         long usedRamMb = memoryBean.getHeapMemoryUsage().getUsed() / (1024 * 1024);
         long totalRamMb = memoryBean.getHeapMemoryUsage().getMax() / (1024 * 1024);
-        long ramPercent = (usedRamMb * 100) / (totalRamMb > 0 ? totalRamMb : 1);
+        long ramPercent = totalRamMb > 0 ? (usedRamMb * 100) / totalRamMb : 0;
 
         result = result.replace("%fps%", String.valueOf(mc.getCurrentFps()))
             .replace("%ping%", getPing())
@@ -142,16 +144,16 @@ public class PlaceholderResolver {
     // --- FORMATTER ENGINE (%key:format%) ---
     private static String resolveFormatters(String input) {
         Matcher matcher = FORMATTER_PATTERN.matcher(input);
-        StringBuffer sb = new StringBuffer();
+        StringBuilder sb = new StringBuilder();
         while (matcher.find()) {
             String valStr = matcher.group(1);
             String patternStr = matcher.group(2);
             try {
                 double doubleVal = Double.parseDouble(valStr);
                 DecimalFormat df = new DecimalFormat(patternStr);
-                matcher.appendReplacement(sb, df.format(doubleVal));
+                matcher.appendReplacement(sb, Matcher.quoteReplacement(df.format(doubleVal)));
             } catch (Exception e) {
-                matcher.appendReplacement(sb, matcher.group(0));
+                matcher.appendReplacement(sb, Matcher.quoteReplacement(matcher.group(0)));
             }
         }
         matcher.appendTail(sb);
@@ -161,14 +163,14 @@ public class PlaceholderResolver {
     // --- CONDITIONAL ENGINE (%if:expression?true_val:false_val%) ---
     private static String resolveConditionals(String input) {
         Matcher matcher = CONDITIONAL_PATTERN.matcher(input);
-        StringBuffer sb = new StringBuffer();
+        StringBuilder sb = new StringBuilder();
         while (matcher.find()) {
             String expr = matcher.group(1).trim();
             String trueVal = matcher.group(2);
             String falseVal = matcher.group(3);
 
             boolean condition = evaluateExpression(expr);
-            matcher.appendReplacement(sb, condition ? trueVal : falseVal);
+            matcher.appendReplacement(sb, Matcher.quoteReplacement(condition ? trueVal : falseVal));
         }
         matcher.appendTail(sb);
         return sb.toString();
@@ -202,9 +204,16 @@ public class PlaceholderResolver {
     // --- HELPER UTILITIES ---
     private static int getItemCount(String itemId) {
         if (mc.player == null) return 0;
+
         Identifier id = Identifier.tryParse(itemId.contains(":") ? itemId : "minecraft:" + itemId);
         if (id == null) return 0;
+
+        // Validasi keberadaan ID di registri tanpa memicu fallback ke Items.AIR
+        if (!Registries.ITEM.containsId(id)) return 0;
+
         Item targetItem = Registries.ITEM.get(id);
+        if (targetItem == Items.AIR) return 0;
+
         int count = 0;
         for (int i = 0; i < mc.player.getInventory().size(); i++) {
             ItemStack stack = mc.player.getInventory().getStack(i);
@@ -258,8 +267,8 @@ public class PlaceholderResolver {
     }
 
     private static String getServerBrand() {
-        if (mc.player != null && mc.player.networkHandler.getBrand() != null) {
-            return mc.player.networkHandler.getBrand();
+        if (mc.getNetworkHandler() != null && mc.getNetworkHandler().getBrand() != null) {
+            return mc.getNetworkHandler().getBrand();
         }
         return "Vanilla";
     }

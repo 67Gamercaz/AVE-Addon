@@ -7,6 +7,7 @@ import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.orbit.EventHandler;
 import net.minecraft.client.gui.screen.ingame.InventoryScreen;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.screen.PlayerScreenHandler;
@@ -17,7 +18,24 @@ import java.util.Random;
 
 @SuppressWarnings({"unused", "SpellCheckingInspection"})
 public class AutoCraftBoneMealModule extends Module {
+    public enum Mode {
+        BONE_TO_BONEMEAL("Bone -> Bone Meal"),
+        BONEMEAL_TO_BONEBLOCK("Bone Meal -> Bone Block"),
+        BOTH("Both (Automatic)");
+
+        private final String name;
+        Mode(String name) { this.name = name; }
+        @Override public String toString() { return name; }
+    }
+
     private final SettingGroup sgGeneral = settings.getDefaultGroup();
+
+    private final Setting<Mode> craftMode = sgGeneral.add(new EnumSetting.Builder<Mode>()
+        .name("craft-mode")
+        .description("Choose which crafting conversion mode to perform.")
+        .defaultValue(Mode.BOTH)
+        .build()
+    );
 
     private final Setting<Boolean> delayRandom = sgGeneral.add(new BoolSetting.Builder()
         .name("delay-random")
@@ -28,7 +46,7 @@ public class AutoCraftBoneMealModule extends Module {
 
     private final Setting<Double> delayDuration = sgGeneral.add(new DoubleSetting.Builder()
         .name("delay-duration")
-        .description("Delay duration in seconds before crafting (0.001s min, no max limit).")
+        .description("Delay duration in seconds before crafting (0.001s min).")
         .defaultValue(1.000)
         .min(0.001)
         .max(Double.MAX_VALUE)
@@ -62,7 +80,7 @@ public class AutoCraftBoneMealModule extends Module {
     private boolean wasInInventoryScreen = false;
 
     public AutoCraftBoneMealModule(Category category) {
-        super(category, "auto-craft-bone-meal", "Automatically crafts Bone Meal from Bones using Player Inventory Grid.");
+        super(category, "auto-craft-bone-meal", "Automatically crafts Bone, Bone Meal, or Bone Blocks dynamically.");
     }
 
     @Override
@@ -81,7 +99,7 @@ public class AutoCraftBoneMealModule extends Module {
         wasInInventoryScreen = false;
         resetTimer();
 
-        info("AutoCraftBoneMeal activated. Searching for Bones in inventory...");
+        info("AutoCraft active Mode: " + craftMode.get());
     }
 
     private void resetTimer() {
@@ -96,11 +114,8 @@ public class AutoCraftBoneMealModule extends Module {
 
     private void sendStatus(String message, boolean isWarning) {
         if (!sendStatusChat.get()) return;
-        if (isWarning) {
-            warning(message);
-        } else {
-            info(message);
-        }
+        if (isWarning) warning(message);
+        else info(message);
     }
 
     @EventHandler
@@ -109,8 +124,14 @@ public class AutoCraftBoneMealModule extends Module {
 
         PlayerScreenHandler handler = mc.player.playerScreenHandler;
 
-        // Safety Protocol: Material depletion check (Cek Inventory + Crafting Grid 2x2)
-        if (!hasBoneInInventoryOrGrid(handler)) {
+        // Anti-Stuck Cursor Handling (Lags / Desync protection)
+        if (!handler.getCursorStack().isEmpty()) {
+            clearCursorToGround(handler);
+            return;
+        }
+
+        // Material Depletion Safety Protocol
+        if (!hasValidRecipeMaterials(handler)) {
             if (hasItemInGridOrOutput(handler, 5)) {
                 flushOutputAndGrid(handler, 5);
                 noMaterialTicks = 0;
@@ -119,11 +140,11 @@ public class AutoCraftBoneMealModule extends Module {
 
             noMaterialTicks++;
             if (noMaterialTicks % 20 == 0) {
-                sendStatus("No Bones found in inventory. Disabling in " + (5 - (noMaterialTicks / 20)) + "s...", false);
+                sendStatus("No valid materials found. Disabling in " + (5 - (noMaterialTicks / 20)) + "s...", false);
             }
 
             if (noMaterialTicks >= 100) {
-                sendStatus("Out of Bones for 5 seconds! Safety triggered. Disabling module...", true);
+                sendStatus("Out of materials for 5 seconds! Disabling module...", true);
                 toggle();
                 return;
             }
@@ -132,30 +153,29 @@ public class AutoCraftBoneMealModule extends Module {
             noMaterialTicks = 0;
         }
 
-        // Safety Protocol: Detect Inventory GUI unexpected closure
+        // Safety Protocol: Inventory GUI unexpected closure
         boolean currentIsInventoryScreen = mc.currentScreen instanceof InventoryScreen;
         if (wasInInventoryScreen && !currentIsInventoryScreen) {
             guiCloseCount++;
             sendStatus("Inventory closed unexpectedly (" + guiCloseCount + "/4).", true);
 
             if (guiCloseCount >= 4) {
-                sendStatus("Inventory closed 4 times unexpectedly! Safety triggered. Disabling AutoCraftBoneMeal...", true);
+                sendStatus("Inventory closed 4 times unexpectedly! Disabling module...", true);
                 toggle();
                 return;
             }
         }
         wasInInventoryScreen = currentIsInventoryScreen;
 
-        // Auto Open Inventory Screen if not open
+        // Auto Open Inventory Screen
         if (!currentIsInventoryScreen) {
             if (mc.currentScreen == null) {
                 mc.setScreen(new InventoryScreen(mc.player));
             }
-            guiCooldownTicks = 20; // Pause 20 ticks
+            guiCooldownTicks = 20;
             return;
         }
 
-        // Handle 20-tick cooldown after GUI opens
         if (guiCooldownTicks > 0) {
             guiCooldownTicks--;
             return;
@@ -164,7 +184,6 @@ public class AutoCraftBoneMealModule extends Module {
         timerTicks++;
         if (timerTicks < targetDelayTicks) return;
 
-        // Execute Crafting Action
         if (processCrafting(handler)) {
             guiCloseCount = 0;
         }
@@ -172,47 +191,117 @@ public class AutoCraftBoneMealModule extends Module {
         resetTimer();
     }
 
+    /**
+     * Solusi jika item tersangkut di kursor akibat delay/lag server:
+     * Arahkan kamera ke kaki, drop item (-999 / outside GUI click), lalu kembalikan sudut pandang.
+     */
+    private void clearCursorToGround(PlayerScreenHandler handler) {
+        if (mc.interactionManager == null || mc.player == null) return;
+
+        float originalYaw = mc.player.getYaw();
+        float originalPitch = mc.player.getPitch();
+
+        // Arahkan pandangan tepat ke bawah (kaki)
+        mc.player.setPitch(90.0f);
+
+        // Klik slot -999 (di luar GUI) untuk melempar item dari cursor ke tanah
+        mc.interactionManager.clickSlot(handler.syncId, -999, 0, SlotActionType.PICKUP, mc.player);
+        sendStatus("Cursor item stuck detected! Dropped cursor item to ground at feet.", true);
+
+        // Kembalikan rotasi pandangan player
+        mc.player.setYaw(originalYaw);
+        mc.player.setPitch(originalPitch);
+    }
+
     private boolean processCrafting(PlayerScreenHandler handler) {
-        if (!putBoneInCraftingSlot(handler)) {
+        Mode mode = craftMode.get();
+        boolean isBoneMealRecipe = false;
+
+        if (mode == Mode.BONE_TO_BONEMEAL || (mode == Mode.BOTH && hasItem(handler, Items.BONE))) {
+            isBoneMealRecipe = true;
+            if (!setupBoneMealRecipe(handler)) return false;
+        } else if (mode == Mode.BONEMEAL_TO_BONEBLOCK || (mode == Mode.BOTH && hasItem(handler, Items.BONE_MEAL))) {
+            if (!setupBoneBlockRecipe(handler)) return false;
+        } else {
             return false;
         }
 
         ItemStack outputStack = handler.getSlot(0).getStack();
+        if (outputStack.isEmpty()) return false;
 
-        // --- SAFETY CHECK SYSTEM ---
-        if (outputStack.isEmpty()) {
-            return false;
-        }
-
-        // Jika output BUKAN Bone Meal, amankan kembali ke inventory, jangan drop ke tanah!
-        if (outputStack.getItem() != Items.BONE_MEAL) {
-            sendStatus("Safety Triggered: Output is not Bone Meal! Pulling back items...", true);
+        Item expectedItem = isBoneMealRecipe ? Items.BONE_MEAL : Items.BONE_BLOCK;
+        if (outputStack.getItem() != expectedItem) {
+            sendStatus("Safety Triggered: Output mismatch! Pulling back items...", true);
             flushOutputAndGrid(handler, 5);
             return false;
         }
 
-        // HANYA DROP / MOVE JIKA OUTPUT BENAR-BENAR BONE MEAL
         if (autoDropCraft.get()) {
             dropOutputToGround(handler);
-            sendStatus("Crafted Bone Meal -> Dropped output directly to ground.", false);
+            sendStatus("Crafted " + expectedItem.getName().getString() + " -> Dropped to ground.", false);
         } else {
             if (mc.player.getInventory().getEmptySlot() == -1) {
-                sendStatus("Inventory is full! AutoCraftBoneMeal disabled.", true);
+                sendStatus("Inventory full! Disabling module.", true);
                 toggle();
                 return false;
             }
 
             if (mc.interactionManager != null) {
                 mc.interactionManager.clickSlot(handler.syncId, 0, 0, SlotActionType.QUICK_MOVE, mc.player);
-                sendStatus("Crafted Bone Meal -> Moved output to inventory.", false);
+                sendStatus("Crafted " + expectedItem.getName().getString() + " -> Moved to inventory.", false);
             }
         }
         return true;
     }
 
+    private boolean setupBoneMealRecipe(PlayerScreenHandler handler) {
+        if (mc.interactionManager == null) return false;
+        if (handler.getSlot(1).getStack().getItem() == Items.BONE) return true;
+
+        for (int i = 9; i < 45; i++) {
+            if (handler.getSlot(i).getStack().getItem() == Items.BONE) {
+                mc.interactionManager.clickSlot(handler.syncId, i, 0, SlotActionType.PICKUP, mc.player);
+                mc.interactionManager.clickSlot(handler.syncId, 1, 0, SlotActionType.PICKUP, mc.player);
+
+                if (!handler.getCursorStack().isEmpty()) {
+                    mc.interactionManager.clickSlot(handler.syncId, i, 0, SlotActionType.PICKUP, mc.player);
+                }
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean setupBoneBlockRecipe(PlayerScreenHandler handler) {
+        if (mc.interactionManager == null) return false;
+
+        // Isikan ke 4 Slot Crafting Grid Inventory Player (Slot 1, 2, 3, 4)
+        for (int slot = 1; slot <= 4; slot++) {
+            if (handler.getSlot(slot).getStack().getItem() != Items.BONE_MEAL) {
+                for (int i = 9; i < 45; i++) {
+                    if (handler.getSlot(i).getStack().getItem() == Items.BONE_MEAL) {
+                        mc.interactionManager.clickSlot(handler.syncId, i, 0, SlotActionType.PICKUP, mc.player);
+                        mc.interactionManager.clickSlot(handler.syncId, slot, 1, SlotActionType.PICKUP, mc.player); // Right click 1 item
+
+                        if (!handler.getCursorStack().isEmpty()) {
+                            mc.interactionManager.clickSlot(handler.syncId, i, 0, SlotActionType.PICKUP, mc.player);
+                        }
+                        break;
+                    }
+                }
+            }
+        }
+
+        // Pastikan keempat slot terisi Bone Meal
+        for (int slot = 1; slot <= 4; slot++) {
+            if (handler.getSlot(slot).getStack().getItem() != Items.BONE_MEAL) return false;
+        }
+
+        return true;
+    }
+
     private void dropOutputToGround(ScreenHandler handler) {
         if (mc.interactionManager == null || mc.player == null) return;
-        // Button 1 pada SlotActionType.THROW melempar seluruh stack
         mc.interactionManager.clickSlot(handler.syncId, 0, 1, SlotActionType.THROW, mc.player);
     }
 
@@ -226,7 +315,6 @@ public class AutoCraftBoneMealModule extends Module {
     private void flushOutputAndGrid(ScreenHandler handler, int gridSlots) {
         if (mc.interactionManager == null || mc.player == null) return;
 
-        // Pindahkan isi output slot ke inventory (jangan di-drop jika item tidak sesuai)
         if (!handler.getSlot(0).getStack().isEmpty()) {
             mc.interactionManager.clickSlot(handler.syncId, 0, 0, SlotActionType.QUICK_MOVE, mc.player);
         }
@@ -238,46 +326,26 @@ public class AutoCraftBoneMealModule extends Module {
         }
     }
 
-    private boolean hasBoneInInventoryOrGrid(PlayerScreenHandler handler) {
-        if (mc.player == null) return false;
-
-        // Cek Inventory Player
-        for (int i = 0; i < mc.player.getInventory().size(); i++) {
-            ItemStack stack = mc.player.getInventory().getStack(i);
-            if (stack.getItem() == Items.BONE) return true;
-        }
-
-        // Cek Slot Crafting Grid (Slot 1 s/d 4)
-        if (handler != null) {
-            for (int i = 1; i <= 4; i++) {
-                if (handler.getSlot(i).getStack().getItem() == Items.BONE) return true;
-            }
-        }
-
-        return false;
+    private boolean hasValidRecipeMaterials(PlayerScreenHandler handler) {
+        Mode mode = craftMode.get();
+        if (mode == Mode.BONE_TO_BONEMEAL) return hasItem(handler, Items.BONE);
+        if (mode == Mode.BONEMEAL_TO_BONEBLOCK) return hasItem(handler, Items.BONE_MEAL);
+        return hasItem(handler, Items.BONE) || hasItem(handler, Items.BONE_MEAL);
     }
 
-    private boolean putBoneInCraftingSlot(PlayerScreenHandler handler) {
-        if (mc.interactionManager == null) return false;
+    private boolean hasItem(PlayerScreenHandler handler, Item item) {
+        if (mc.player == null) return false;
 
-        // Jika slot grid 1 sudah ada Bone, siap diproses
-        if (handler.getSlot(1).getStack().getItem() == Items.BONE) return true;
+        for (int i = 0; i < mc.player.getInventory().size(); i++) {
+            if (mc.player.getInventory().getStack(i).getItem() == item) return true;
+        }
 
-        // Cari Bone dari inventory utama (slot 9-44)
-        for (int i = 9; i < 45; i++) {
-            ItemStack stack = handler.getSlot(i).getStack();
-            if (stack.getItem() == Items.BONE) {
-                // Gunakan PICKUP untuk memindahkan item
-                mc.interactionManager.clickSlot(handler.syncId, i, 0, SlotActionType.PICKUP, mc.player);
-                mc.interactionManager.clickSlot(handler.syncId, 1, 0, SlotActionType.PICKUP, mc.player);
-
-                // Balikkan sisa item di cursor jika ada
-                if (!handler.getCursorStack().isEmpty()) {
-                    mc.interactionManager.clickSlot(handler.syncId, i, 0, SlotActionType.PICKUP, mc.player);
-                }
-                return true;
+        if (handler != null) {
+            for (int i = 1; i <= 4; i++) {
+                if (handler.getSlot(i).getStack().getItem() == item) return true;
             }
         }
+
         return false;
     }
 }
