@@ -134,11 +134,12 @@ Automates retrieving Tridents from Vaults in Trial Chambers:
 * **Settings:** Customizable interaction delay (ticks) and optional chat status notifications.
 
 ### 🔄 Reconnect
-Allows you to quickly reconnect to the current server:
-* **Singleplayer Guard:** Automatically deactivates and outputs a chat warning (`"Sorry!, this module does not work in singleplayer!"`) if triggered inside a singleplayer world.
-* **Delay Disconnect:** Configurable delay in ticks before initiating the disconnect action. If the module is turned off prior to disconnection, execution is instantly cancelled.
-* **Delay Reconnect:** Configurable countdown in ticks after disconnecting before reconnecting to the server.
-* **Dynamic Overlay Indicators:** Displays customizable Title, Subtitle, and Actionbar overlays supporting `{timer}`, `{server-ip}`, `{port}`, and color code formatting (`&`).
+Allows you to quickly reconnect to the server via a custom overlay screen:
+* **Singleplayer Guard:** Automatically deactivates and outputs a chat warning (`"Sorry!, this module does not work in singleplayer!"`) if toggled inside a singleplayer world.
+* **Delay Disconnect:** Configurable delay in ticks before initiating the disconnection. If the module is manually deactivated before the delay elapses, the disconnection process is fully cancelled.
+* **Delay Reconnect:** Configurable countdown in ticks before re-establishing the connection to the target server.
+* **Custom Reconnect Screen:** Intercepts vanilla disconnection screens and replaces them with a custom GUI overlay during the countdown.
+* **Dynamic Text Indicators:** Displays fully customizable Title, Subtitle, and Actionbar text supporting dynamic placeholders (`{timer}`, `{server-ip}`, `{port}`) and color codes (`&`).
 
 ### ⚙️ Config Manager (Centralized Persistence)
 AVE Addon includes a dedicated **ConfigManager** system to handle all module configurations seamlessly:

@@ -1,5 +1,21 @@
 package com.ave.addon.modules;
 
+/*
+ * ==============================================================================================
+ * ⚠️ DEPRECATED / UNUSED MODULE: KeyResolutionOverrideModule
+ * ==============================================================================================
+ * STATUS : Unused & Disabled (Commented out in entrypoint AVEAddon.java)
+ * TARGET : Fabric 1.21.11 / Meteor Client 1.21.11
+ *
+ * REASON FOR DEPRECATION:
+ * This standalone key resolution override module is currently broken/unstable on Fabric 1.21.11.
+ *
+ * NOTE FOR DEVELOPERS:
+ * - Do NOT register this module in ave addon entrypoint unless fully refactored and fixed.
+ * - This file is preserved in the repository strictly as a reference for future refactoring.
+ * ==============================================================================================
+ */
+
 import meteordevelopment.meteorclient.gui.GuiTheme;
 import meteordevelopment.meteorclient.gui.widgets.WWidget;
 import meteordevelopment.meteorclient.gui.widgets.pressable.WButton;
@@ -19,6 +35,8 @@ import net.minecraft.client.option.KeyBinding;
 import java.util.ArrayList;
 import java.util.List;
 
+@Deprecated
+@SuppressWarnings({"unused", "SpellCheckingInspection"})
 public class KeyResolutionOverrideModule extends Module {
     private final SettingGroup sgGeneral = settings.getDefaultGroup();
 
@@ -135,7 +153,6 @@ public class KeyResolutionOverrideModule extends Module {
 
         // 1. Fetch keybinds translation key dari Vanilla & Fabric mods
         for (KeyBinding keyBinding : mc.options.allKeys) {
-            // Di 1.21.11 Yarn, nama translation key bind diakses via getTranslationKey()
             String key = keyBinding.getBoundKeyTranslationKey();
             if (addKeyToList(key, currentList)) {
                 addedCount++;
