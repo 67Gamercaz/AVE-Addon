@@ -144,8 +144,11 @@ Allows you to quickly reconnect to the server via a custom overlay screen:
 ### 🔲 Animate Outline
 Animates the block selection outline transition smoothly when moving your crosshair between blocks:
 * **Custom Color Palette:** Supports separate opacity & color customization for `Color Fill` and `Color Outline`.
-* **Modes:** Select between `Line` (outline only), `Normal` (standard overlay & line), and `Full` (complete block fill & outline).
-* **Physics & Easing:** Features configurable `Animation Speed`, `Easing Modes` (Linear, Smooth, Bounce), `Line Width`, and `Fade-Out Idle` transitions when pointing at air.
+* **Shape Modes:** Supports `Both`, `Lines`, and `Sides` rendering modes.
+* **Smooth Animation:** Configurable `Animation Speed` for smooth block-to-block outline transitions.
+* **Fade-Out Idle:** Smoothly fades the outline when looking at air.
+* **Inside-Block Protection:** Automatically hides the outline when the camera is inside a solid block.
+* **Freecam Support:** Can automatically disable rendering while Meteor Client's Freecam is active.
 
 ### ⚙️ Config Manager (Centralized Persistence)
 AVE Addon includes a dedicated **ConfigManager** system to handle all module configurations seamlessly:
