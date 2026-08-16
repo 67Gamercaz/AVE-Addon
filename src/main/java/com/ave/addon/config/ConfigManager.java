@@ -8,6 +8,11 @@ import meteordevelopment.meteorclient.utils.misc.Keybind;
 import meteordevelopment.meteorclient.utils.player.ChatUtils;
 import meteordevelopment.meteorclient.utils.render.color.Color;
 import meteordevelopment.meteorclient.utils.render.color.SettingColor;
+import net.minecraft.block.Block;
+import net.minecraft.entity.EntityType;
+import net.minecraft.item.Item;
+import net.minecraft.registry.Registries;
+import net.minecraft.util.Identifier;
 import net.minecraft.client.MinecraftClient;
 
 import java.io.*;
@@ -19,6 +24,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 
+@SuppressWarnings({"rawtypes", "unchecked"})
 public class ConfigManager {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final DateTimeFormatter ISO_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss");
@@ -35,7 +41,7 @@ public class ConfigManager {
     public static final String DEFAULT_AUTHOR = "gamercaz";
 
     /**
-     * Export preset modul ke file .json dengan opsi activeOnly & anonymous
+     * Export module presets to a JSON file with activeOnly & anonymous options.
      */
     public static boolean exportPreset(String fileName, boolean activeOnly, boolean anonymous) {
         if (!fileName.endsWith(".json")) fileName += ".json";
@@ -62,7 +68,7 @@ public class ConfigManager {
             AtomicInteger totalModulesCount = new AtomicInteger(0);
             AtomicInteger totalSettingsCount = new AtomicInteger(0);
 
-            // Filter & Sort modul AVE (A-Z)
+            // Filter & Sort AVE Modules (A-Z)
             List<Module> aveModules = Modules.get().getAll().stream()
                 .filter(m -> m.getClass().getName().startsWith("com.ave.addon"))
                 .filter(m -> !activeOnly || m.isActive())
@@ -93,14 +99,14 @@ public class ConfigManager {
                 GSON.toJson(root, writer);
             }
 
-            // Summary Info di Chat
+            // Chat Summary Information
             long fileSizeKb = Math.max(1, targetFile.length() / 1024);
             ChatUtils.info("§7[§cAVE§7] Exported: §e" + targetFile.getName() + (anonymous ? " §8(Anonymous)" : ""));
             ChatUtils.info("§7 - §a" + totalModulesCount.get() + " §7modules | §a" + totalSettingsCount.get() + " §7settings | §e" + fileSizeKb + " KB");
 
             return true;
         } catch (Exception e) {
-            ChatUtils.error("§7[§cAVE§7] Gagal export preset: " + e.getMessage());
+            ChatUtils.error("§7[§cAVE§7] Failed to export preset: " + e.getMessage());
             return false;
         }
     }
@@ -110,15 +116,15 @@ public class ConfigManager {
     }
 
     /**
-     * Import preset modul dari file .json
+     * Import module preset from JSON file with optional flags (e.g., --no-keybinds).
      */
-    public static boolean importPreset(String fileName) {
-        // Gunakan variable terpisah agar aman untuk Lambda (effectively final)
-        final String targetFileName = fileName.endsWith(".json") ? fileName : fileName + ".json";
+    public static boolean importPreset(String fileName, boolean noKeybinds) {
+        final String cleanFileName = fileName.replace("--no-keybinds", "").trim();
+        final String targetFileName = cleanFileName.endsWith(".json") ? cleanFileName : cleanFileName + ".json";
         File targetFile = new File(CONFIG_DIR, targetFileName);
 
         if (!targetFile.exists()) {
-            ChatUtils.error("§7[§cAVE§7] File §e" + targetFileName + " §ctidak ditemukan!");
+            ChatUtils.error("§7[§cAVE§7] File §e" + targetFileName + " §cnot found!");
             return false;
         }
 
@@ -127,24 +133,24 @@ public class ConfigManager {
 
             // Strict Header Validation
             if (!root.has("addon") || !root.get("addon").getAsString().equals(ADDON_ID)) {
-                ChatUtils.error("§7[§cAVE§7] Import ditolak! File ini bukan preset valid " + ADDON_ID);
+                ChatUtils.error("§7[§cAVE§7] Import rejected! File is not a valid preset for " + ADDON_ID);
                 return false;
             }
 
             if (!root.has("version") || !root.has("modules")) {
-                ChatUtils.error("§7[§cAVE§7] File preset rusak/metadata tidak lengkap!");
+                ChatUtils.error("§7[§cAVE§7] Preset file corrupted or missing metadata!");
                 return false;
             }
 
             int configVersion = root.has("config-version") ? root.get("config-version").getAsInt() : 1;
             String author = root.has("author") ? root.get("author").getAsString() : "Anonymous";
 
-            // Buat Backup otomatis sebelum impor ditimpa
+            // Automatic Backup Creation
             createAutoBackup(targetFile);
 
             JsonObject modulesJson = root.getAsJsonObject("modules");
 
-            // Jalankan impor langsung di Main Thread Minecraft agar aman & tidak error scope
+            // Execute Import on Main Client Thread
             MinecraftClient.getInstance().execute(() -> {
                 int loadedModules = 0;
                 int loadedSettings = 0;
@@ -181,24 +187,33 @@ public class ConfigManager {
                             }
                         }
 
+                        // Apply --no-keybinds flag: Reset keybind for AVE modules
+                        if (noKeybinds && module.keybind != null) {
+                            module.keybind.set(false, -1, 0);
+                        }
+
                         loadedModules++;
                     }
                 }
 
-                // Baris ini sekarang membaca targetFileName & variabel count dengan aman tanpa error merah
-                ChatUtils.info("§7[§cAVE§7] Preset §e" + targetFileName + " §7(by §b" + author + "§7) §aberhasil di-import!");
+                ChatUtils.info("§7[§cAVE§7] Preset §e" + targetFileName + " §7(by §b" + author + "§7) §asuccessfully imported!" + (noKeybinds ? " §8[--no-keybinds active]" : ""));
                 ChatUtils.info("§7 - Imported §a" + loadedModules + " §7modules | Loaded §a" + loadedSettings + " §7settings | Skipped §c" + skippedSettings + " §7unknown settings");
             });
 
             return true;
         } catch (Exception e) {
-            ChatUtils.error("§7[§cAVE§7] Gagal import preset: " + e.getMessage());
+            ChatUtils.error("§7[§cAVE§7] Failed to import preset: " + e.getMessage());
             return false;
         }
     }
 
+    public static boolean importPreset(String rawInput) {
+        boolean noKeybinds = rawInput.contains("--no-keybinds");
+        return importPreset(rawInput, noKeybinds);
+    }
+
     /**
-     * Mendapatkan daftar semua file preset yang tersedia di folder Config
+     * Fetch list of available preset files inside Config directory.
      */
     public static List<String> getAvailablePresets() {
         if (!CONFIG_DIR.exists()) return Collections.emptyList();
@@ -213,9 +228,8 @@ public class ConfigManager {
     }
 
     /**
-     * Serialisasi fleksibel untuk menyimpan SEMUA jenis Setting Meteor Client ke JSON
+     * Serialize settings to JSON, including standard primitives, registry pickers, and objects.
      */
-    @SuppressWarnings("unchecked")
     private static void addSettingToJson(JsonObject json, Setting setting) {
         Object val = setting.get();
         if (val == null) return;
@@ -240,11 +254,26 @@ public class ConfigManager {
             colorJson.addProperty("b", color.b);
             colorJson.addProperty("a", color.a);
             json.add(setting.name, colorJson);
+        } else if (val instanceof Block block) {
+            json.addProperty(setting.name, Registries.BLOCK.getId(block).toString());
+        } else if (val instanceof Item item) {
+            json.addProperty(setting.name, Registries.ITEM.getId(item).toString());
+        } else if (val instanceof EntityType<?> entityType) {
+            json.addProperty(setting.name, Registries.ENTITY_TYPE.getId(entityType).toString());
         } else if (val instanceof Collection<?> collection) {
             JsonArray array = new JsonArray();
             for (Object item : collection) {
-                if (item instanceof Enum<?> e) array.add(e.name());
-                else array.add(item.toString());
+                if (item instanceof Block block) {
+                    array.add(Registries.BLOCK.getId(block).toString());
+                } else if (item instanceof Item itemObj) {
+                    array.add(Registries.ITEM.getId(itemObj).toString());
+                } else if (item instanceof EntityType<?> entityType) {
+                    array.add(Registries.ENTITY_TYPE.getId(entityType).toString());
+                } else if (item instanceof Enum<?> e) {
+                    array.add(e.name());
+                } else {
+                    array.add(item.toString());
+                }
             }
             json.add(setting.name, array);
         } else if (val instanceof Keybind keybind) {
@@ -255,9 +284,8 @@ public class ConfigManager {
     }
 
     /**
-     * Deserialisasi presisi untuk memuat kembali data JSON ke Setting Modul
+     * Deserialize JSON data into Meteor Client Settings (Primitives, Selectors & Pickers).
      */
-    @SuppressWarnings("unchecked")
     private static boolean parseSettingFromJson(Module module, Setting setting, JsonElement element) {
         try {
             boolean result = false;
@@ -286,7 +314,25 @@ public class ConfigManager {
                     if (setting.get() instanceof Keybind) {
                         result = setting.parse(strVal);
                     }
-                    // Enum Support
+                    // Block Picker
+                    else if (setting.get() instanceof Block) {
+                        Block block = Registries.BLOCK.get(Identifier.of(strVal));
+                        setting.set(block);
+                        result = true;
+                    }
+                    // Item Picker
+                    else if (setting.get() instanceof Item) {
+                        Item item = Registries.ITEM.get(Identifier.of(strVal));
+                        setting.set(item);
+                        result = true;
+                    }
+                    // Entity Type Picker
+                    else if (setting.get() instanceof EntityType) {
+                        EntityType<?> entityType = Registries.ENTITY_TYPE.get(Identifier.of(strVal));
+                        setting.set(entityType);
+                        result = true;
+                    }
+                    // Enum Selector
                     else if (setting.get() instanceof Enum) {
                         for (Object enumConstant : setting.get().getClass().getEnumConstants()) {
                             if (((Enum<?>) enumConstant).name().equalsIgnoreCase(strVal)) {
@@ -300,7 +346,7 @@ public class ConfigManager {
                     }
                 }
             } else if (element.isJsonObject() && (setting.get() instanceof SettingColor || setting.get() instanceof Color)) {
-                // Parsing Color Objects
+                // Color Object Parsing
                 JsonObject cObj = element.getAsJsonObject();
                 int r = cObj.has("r") ? cObj.get("r").getAsInt() : 255;
                 int g = cObj.has("g") ? cObj.get("g").getAsInt() : 255;
@@ -315,7 +361,7 @@ public class ConfigManager {
                     result = true;
                 }
             } else if (element.isJsonArray() && setting.get() instanceof Collection) {
-                // Parsing Collection / List Settings
+                // Collection / List Selectors Parsing (Blocks, Items, Entities, Strings)
                 JsonArray array = element.getAsJsonArray();
                 List<String> strList = new ArrayList<>();
                 for (JsonElement item : array) {
@@ -326,7 +372,6 @@ public class ConfigManager {
                 result = setting.parse(element.toString());
             }
 
-            // Trigger event listener internal agar UI/System Meteor membaca perubahan
             if (result) {
                 setting.onChanged();
             }
