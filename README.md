@@ -141,6 +141,12 @@ Allows you to quickly reconnect to the server via a custom overlay screen:
 * **Custom Reconnect Screen:** Intercepts vanilla disconnection screens and replaces them with a custom GUI overlay during the countdown.
 * **Dynamic Text Indicators:** Displays fully customizable Title, Subtitle, and Actionbar text supporting dynamic placeholders (`{timer}`, `{server-ip}`, `{port}`) and color codes (`&`).
 
+### 🔲 Animate Outline
+Animates the block selection outline transition smoothly when moving your crosshair between blocks:
+* **Custom Color Palette:** Supports separate opacity & color customization for `Color Fill` and `Color Outline`.
+* **Modes:** Select between `Line` (outline only), `Normal` (standard overlay & line), and `Full` (complete block fill & outline).
+* **Physics & Easing:** Features configurable `Animation Speed`, `Easing Modes` (Linear, Smooth, Bounce), `Line Width`, and `Fade-Out Idle` transitions when pointing at air.
+
 ### ⚙️ Config Manager (Centralized Persistence)
 AVE Addon includes a dedicated **ConfigManager** system to handle all module configurations seamlessly:
 * **Centralized Directory:** Automatically creates and organizes configuration files inside `.minecraft/AVE_Addon/Config/`.

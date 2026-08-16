@@ -42,7 +42,8 @@ public class AVEAddon extends MeteorAddon {
             new ModifiedScoreboard(CATEGORY),
             new ScreenTweaks(CATEGORY),
             new GetTrident(CATEGORY),
-            new Reconnect(CATEGORY)
+            new Reconnect(CATEGORY),
+            new AnimateOutline(CATEGORY)
         );
 
         moduleList.forEach(modules::add);

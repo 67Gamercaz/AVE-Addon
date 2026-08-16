@@ -22,7 +22,8 @@
     "InGameHudMixin",
     "HandledScreenMixin",
     "ScreenAccessor",
-    "GameRendererMixin"
+    "GameRendererMixin",
+    "WorldRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 1
