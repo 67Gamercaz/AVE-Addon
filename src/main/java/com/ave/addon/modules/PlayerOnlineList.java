@@ -18,6 +18,7 @@ import java.util.*;
 
 @SuppressWarnings({"unused", "SpellCheckingInspection"})
 public class PlayerOnlineList extends Module {
+
     // =====================================================
     // Settings
     // =====================================================
@@ -52,7 +53,7 @@ public class PlayerOnlineList extends Module {
     private final Setting<Double> scrollSpeed = sgGeneral.add(new DoubleSetting.Builder()
         .name("scroll-speed")
         .description("Auto scroll speed.")
-        .defaultValue(45.0)
+        .defaultValue(35.0)
         .sliderRange(5.0, 120.0)
         .build()
     );
@@ -60,10 +61,10 @@ public class PlayerOnlineList extends Module {
     private final Setting<List<String>> targetPlayers = sgGeneral.add(
         new StringListSetting.Builder()
             .name("target-players")
-            .description("Players to monitor. Format: nama atau nama:label (contoh: gamercaz:owner).")
+            .description("Players to monitor. Format: name or name:label (e.g. gamercaz:owner).")
             .defaultValue(List.of(
                 "gamercaz:owner",
-                "idk1290"
+                "idk1290:admin"
             ))
             .build()
     );
@@ -72,9 +73,17 @@ public class PlayerOnlineList extends Module {
         new IntSetting.Builder()
             .name("head-size")
             .description("Size of the player head avatar.")
-            .defaultValue(12)
-            .range(8, 20)
-            .sliderRange(8, 20)
+            .defaultValue(14)
+            .range(8, 24)
+            .sliderRange(8, 24)
+            .build()
+    );
+
+    private final Setting<Boolean> showPing = sgVisual.add(
+        new BoolSetting.Builder()
+            .name("show-ping")
+            .description("Displays latency/ping status for online players.")
+            .defaultValue(true)
             .build()
     );
 
@@ -89,15 +98,15 @@ public class PlayerOnlineList extends Module {
     private final Setting<Boolean> autoWidth = sgVisual.add(
         new BoolSetting.Builder()
             .name("auto-width")
-            .description("Automatically widens the HUD to fit the longest player name.")
-            .defaultValue(false)
+            .description("Automatically widens the HUD to fit the longest player name and badge.")
+            .defaultValue(true)
             .build()
     );
 
     private final Setting<Boolean> slideAnimation = sgVisual.add(
         new BoolSetting.Builder()
             .name("slide-animation")
-            .description("Adds a slide effect on top of the fade when players join/leave.")
+            .description("Adds a smooth slide effect on fade in/out.")
             .defaultValue(true)
             .build()
     );
@@ -105,7 +114,7 @@ public class PlayerOnlineList extends Module {
     private final Setting<Boolean> autoCompact = sgVisual.add(
         new BoolSetting.Builder()
             .name("auto-compact")
-            .description("Offline players shrink to zero height so online players below slide up smoothly instead of leaving a gap.")
+            .description("Offline players collapse smoothly so online players slide up.")
             .defaultValue(true)
             .build()
     );
@@ -117,7 +126,14 @@ public class PlayerOnlineList extends Module {
     private final Setting<SettingColor> bgColor = sgVisual.add(
         new ColorSetting.Builder()
             .name("background")
-            .defaultValue(new SettingColor(18, 18, 18, 190))
+            .defaultValue(new SettingColor(15, 15, 20, 205))
+            .build()
+    );
+
+    private final Setting<SettingColor> headerBgColor = sgVisual.add(
+        new ColorSetting.Builder()
+            .name("header-background")
+            .defaultValue(new SettingColor(25, 25, 35, 230))
             .build()
     );
 
@@ -135,35 +151,29 @@ public class PlayerOnlineList extends Module {
             .build()
     );
 
+    private final Setting<SettingColor> badgeColor = sgVisual.add(
+        new ColorSetting.Builder()
+            .name("badge-color")
+            .defaultValue(new SettingColor(255, 170, 0, 255))
+            .build()
+    );
+
     // =====================================================
-    // Animation State
+    // Animation & State
     // =====================================================
 
     private final Map<String, Float> fadeMap = new HashMap<>();
-
     private float scrollOffset = 0F;
     private boolean scrollingDown = true;
 
-    // =====================================================
-    // Constants
-    // =====================================================
-
-    private static final float WIDTH = 220F;
-    private static final float HEADER_HEIGHT = 30F;
-    private static final float MAX_LIST_HEIGHT = 120F;
-    private static final float ENTRY_HEIGHT = 20F;
-    private static final float PADDING = 10F;
-
-    // =====================================================
-    // Constructor
-    // =====================================================
+    private static final float BASE_WIDTH = 230F;
+    private static final float HEADER_HEIGHT = 28F;
+    private static final float MAX_LIST_HEIGHT = 130F;
+    private static final float ENTRY_HEIGHT = 22F;
+    private static final float PADDING = 8F;
 
     public PlayerOnlineList(Category category) {
-        super(
-            category,
-            "player-online-list",
-            "Displays selected players currently online."
-        );
+        super(category, "player-online-list", "Displays selected players currently online with modern UI.");
     }
 
     @Override
@@ -173,11 +183,6 @@ public class PlayerOnlineList extends Module {
         scrollingDown = true;
     }
 
-    // =====================================================
-    // Helper
-    // =====================================================
-
-    // Format entry: "nama" atau "nama:label" (misal "gamercaz:owner")
     private String parseName(String raw) {
         int idx = raw.indexOf(':');
         return idx >= 0 ? raw.substring(0, idx) : raw;
@@ -192,36 +197,29 @@ public class PlayerOnlineList extends Module {
 
     private List<String> getOnlineTargets() {
         List<String> online = new ArrayList<>();
-
-        if (mc.getNetworkHandler() == null)
-            return online;
+        if (mc.getNetworkHandler() == null) return online;
 
         Set<String> targets = new HashSet<>();
-
         for (String raw : targetPlayers.get()) {
             targets.add(parseName(raw).toLowerCase(Locale.ROOT));
         }
 
         for (PlayerListEntry entry : mc.getNetworkHandler().getPlayerList()) {
             String playerName = entry.getProfile().name();
-
             if (targets.contains(playerName.toLowerCase(Locale.ROOT))) {
                 online.add(playerName);
             }
         }
-
         return online;
     }
 
     private PlayerListEntry findEntry(String name) {
         if (mc.getNetworkHandler() == null) return null;
-
         for (PlayerListEntry e : mc.getNetworkHandler().getPlayerList()) {
             if (e.getProfile().name().equalsIgnoreCase(name)) {
                 return e;
             }
         }
-
         return null;
     }
 
@@ -233,34 +231,22 @@ public class PlayerOnlineList extends Module {
 
         for (String raw : targetPlayers.get()) {
             float alpha = fadeMap.getOrDefault(raw, 0F);
-
             if (onlineLower.contains(parseName(raw).toLowerCase(Locale.ROOT))) {
-                alpha += 5F * delta;
+                alpha += 6F * delta;
             } else {
-                alpha -= 5F * delta;
+                alpha -= 6F * delta;
             }
-
-            if (alpha < 0F) alpha = 0F;
-            if (alpha > 1F) alpha = 1F;
-
-            fadeMap.put(raw, alpha);
+            fadeMap.put(raw, Math.max(0F, Math.min(1F, alpha)));
         }
-
-        // Buang entry fade untuk player yang sudah dihapus dari list target
         fadeMap.keySet().retainAll(targetPlayers.get());
     }
 
-    // Gambar kepala player (face + hat layer) dari skin custom-nya.
     private void drawPlayerHead(DrawContext context, PlayerListEntry entry, float x, float y, float size) {
         if (entry == null) return;
-
         SkinTextures skinTextures = entry.getSkinTextures();
         if (skinTextures == null) return;
 
         PlayerSkinDrawer.draw(context, skinTextures, (int) x, (int) y, (int) size);
-
-        // Vanilla DrawContext nge-queue draw texture (deferred), gak langsung
-        // digambar. Paksa flush di sini biar kepalanya beneran kegambar.
         context.drawDeferredElements();
     }
 
@@ -269,205 +255,136 @@ public class PlayerOnlineList extends Module {
         if (mc.player == null || mc.getNetworkHandler() == null) return;
 
         float delta = (float) event.frameTime;
-
         List<String> online = getOnlineTargets();
-
         updateFade(online, delta);
 
         float x = xPos.get().floatValue();
         float y = yPos.get().floatValue();
-
         float s = scale.get().floatValue();
 
-        float entryHeight = (compactMode.get() ? ENTRY_HEIGHT * 0.7F : ENTRY_HEIGHT) * s;
+        float entryHeight = (compactMode.get() ? ENTRY_HEIGHT * 0.75F : ENTRY_HEIGHT) * s;
+        float headSize = headSizeSetting.get() * s;
 
+        // Auto width calculation
         float width;
         if (autoWidth.get()) {
-            float longestWidth = 0F;
+            float maxRowWidth = 0F;
             for (String raw : targetPlayers.get()) {
+                String name = parseName(raw);
                 String label = parseLabel(raw);
-                String display = label != null ? (parseName(raw) + " (" + label + ")") : parseName(raw);
-                float w = (float) TextRenderer.get().getWidth(display);
-                if (w > longestWidth) longestWidth = w;
-            }
+                float nameW = (float) TextRenderer.get().getWidth(name);
+                float labelW = label != null ? (float) TextRenderer.get().getWidth(label) + 8F : 0F;
+                float pingW = showPing.get() ? 25F : 0F;
 
-            // padding-kiri + head + gap + nama(+label) + padding-kanan
-            float needed = (PADDING + headSizeSetting.get() + 4 + longestWidth + PADDING) * s;
-            width = Math.max(WIDTH * s, needed);
+                float rowWidth = headSize + 6F + nameW + (labelW > 0 ? labelW + 4F : 0F) + pingW;
+                if (rowWidth > maxRowWidth) maxRowWidth = rowWidth;
+            }
+            float needed = (PADDING * 2F + maxRowWidth) * s;
+            width = Math.max(BASE_WIDTH * s, needed);
         } else {
-            width = WIDTH * s;
+            width = BASE_WIDTH * s;
         }
 
         float header = HEADER_HEIGHT * s;
         float padding = PADDING * s;
         float maxHeight = MAX_LIST_HEIGHT * s;
 
-        // Kalau auto-compact aktif, tinggi tiap entry ngikutin alpha fade-nya
-        // (offline = 0 tinggi, online = tinggi penuh). Kalau enggak, semua
-        // slot selalu makan tempat penuh walau lagi fade-out.
         float totalListHeight = 0F;
         for (String raw : targetPlayers.get()) {
             float a = fadeMap.getOrDefault(raw, 0F);
             totalListHeight += autoCompact.get() ? entryHeight * a : entryHeight;
         }
 
-        float contentHeight = Math.min(totalListHeight, maxHeight);
+        float contentHeight = Math.max(35F * s, Math.min(totalListHeight, maxHeight));
+        float totalHeight = header + contentHeight + padding;
 
-        if (contentHeight < 40 * s)
-            contentHeight = 40 * s;
-
-        float totalHeight =
-            header +
-                contentHeight +
-                padding;
-
-        // ==========================
-        // Auto Scroll
-        // ==========================
-
-        float maxScroll =
-            Math.max(
-                0,
-                totalListHeight - maxHeight
-            );
-
+        // Auto Scroll Engine
+        float maxScroll = Math.max(0F, totalListHeight - maxHeight);
         if (maxScroll > 0) {
             float speed = scrollSpeed.get().floatValue();
-
             if (scrollingDown) {
                 scrollOffset += speed * delta;
-
                 if (scrollOffset >= maxScroll) {
                     scrollOffset = maxScroll;
                     scrollingDown = false;
                 }
             } else {
                 scrollOffset -= speed * delta;
-
                 if (scrollOffset <= 0) {
                     scrollOffset = 0;
                     scrollingDown = true;
                 }
             }
         } else {
-            scrollOffset = 0;
+            scrollOffset = 0F;
         }
 
-        // ==========================
-        // Shadow
-        // ==========================
+        // ==========================================
+        // RENDER GUI BACKDROP
+        // ==========================================
 
+        // Drop Shadow
         Renderer2D.COLOR.begin();
-        Renderer2D.COLOR.quad(
-            x + 3,
-            y + 3,
-            width,
-            totalHeight,
-            new Color(0, 0, 0, 35)
-        );
-        Renderer2D.COLOR.render();
+        Renderer2D.COLOR.quad(x + 4, y + 4, width, totalHeight, new Color(0, 0, 0, 45));
 
-        // ==========================
-        // Background
-        // ==========================
+        // Main Background
+        Renderer2D.COLOR.quad(x, y, width, totalHeight, bgColor.get());
 
-        Renderer2D.COLOR.begin();
-        Renderer2D.COLOR.quad(
-            x,
-            y,
-            width,
-            totalHeight,
-            bgColor.get()
-        );
-        Renderer2D.COLOR.render();
+        // Header Card Accent Background
+        Renderer2D.COLOR.quad(x, y, width, header, headerBgColor.get());
 
-        // ==========================
-        // Outline
-        // ==========================
-
-        Renderer2D.COLOR.begin();
+        // Accent Separator Glow Line
         Color outline = outlineColor.get();
-        Renderer2D.COLOR.boxLines(
-            x,
-            y,
-            width,
-            totalHeight,
-            outline
-        );
+        Renderer2D.COLOR.quad(x + padding, y + header - 1, width - padding * 2, 1.5F, outline);
+
+        // Outer Border Frame
+        Renderer2D.COLOR.boxLines(x, y, width, totalHeight, outline);
+
+        // Inner Highlight Frame (Soft Gloss)
+        Renderer2D.COLOR.boxLines(x + 1, y + 1, width - 2, totalHeight - 2, new Color(255, 255, 255, 20));
         Renderer2D.COLOR.render();
 
-        // Inner highlight tipis (kesan lebih premium)
-        Renderer2D.COLOR.begin();
-        Renderer2D.COLOR.boxLines(
-            x + 1,
-            y + 1,
-            width - 2,
-            totalHeight - 2,
-            new Color(outline.r, outline.g, outline.b, 45)
-        );
-        Renderer2D.COLOR.render();
+        // ==========================================
+        // HEADER TITLE & COUNTER
+        // ==========================================
 
-        // ==========================
-        // Separator
-        // ==========================
-
-        Renderer2D.COLOR.begin();
-        Renderer2D.COLOR.quad(
-            x + padding,
-            y + header,
-            width - padding * 2,
-            1,
-            new Color(130, 130, 130, 90)
-        );
-        Renderer2D.COLOR.render();
-
-        // ==========================
-        // Header
-        // ==========================
-
-        Color headerLabelColor = textColor.get();
-        Color headerCountColor = new Color(120, 255, 150, 255);
-
-        String headerPrefix = "Player Online: ";
+        String headerPrefix = "Targets Online";
         String headerCount = online.size() + "/" + targetPlayers.get().size();
 
-        TextRenderer.get().render(
-            headerPrefix,
-            x + padding,
-            y + 9 * s,
-            headerLabelColor,
-            true
-        );
+        TextRenderer.get().render(headerPrefix, x + padding, y + 8F * s, textColor.get(), true);
 
-        double prefixWidth = TextRenderer.get().getWidth(headerPrefix);
-
+        double countWidth = TextRenderer.get().getWidth(headerCount);
         TextRenderer.get().render(
             headerCount,
-            x + padding + (float) prefixWidth * s,
-            y + 9 * s,
-            headerCountColor,
+            x + width - padding - (float) countWidth * s,
+            y + 8F * s,
+            new Color(100, 255, 160, 255),
             true
         );
 
-        // ==========================
-        // Player List Rendering & Fade
-        // ==========================
+        // ==========================================
+        // PLAYER SCISSOR LIST VIEWPORT
+        // ==========================================
 
-        float listStartY = y + header + padding;
+        float listStartY = y + header + (padding / 2F);
         float listHeight = maxHeight;
 
+        // Scale Factor Calculation for Retina/High-DPI Display Safety
+        double guiScaleFactor = mc.getWindow().getScaleFactor();
+        int scissorX = (int) Math.round(x * guiScaleFactor);
+        int scissorY = (int) Math.round((mc.getWindow().getScaledHeight() - (listStartY + listHeight)) * guiScaleFactor);
+        int scissorW = (int) Math.round(width * guiScaleFactor);
+        int scissorH = (int) Math.round(listHeight * guiScaleFactor);
+
         event.drawContext.enableScissor(
-            (int) (x * mc.getWindow().getScaleFactor()),
-            (int) ((mc.getWindow().getScaledHeight() - (listStartY + listHeight)) * mc.getWindow().getScaleFactor()),
-            (int) (width * mc.getWindow().getScaleFactor()),
-            (int) (listHeight * mc.getWindow().getScaleFactor())
+            Math.max(0, scissorX),
+            Math.max(0, scissorY),
+            Math.max(1, scissorW),
+            Math.max(1, scissorH)
         );
 
         float currentY = listStartY - scrollOffset;
-
         boolean anyVisible = false;
-
-        float headSize = headSizeSetting.get() * s;
 
         for (String raw : targetPlayers.get()) {
             float alpha = fadeMap.getOrDefault(raw, 0F);
@@ -479,33 +396,56 @@ public class PlayerOnlineList extends Module {
                     String name = parseName(raw);
                     String label = parseLabel(raw);
 
-                    Color tColor = textColor.get();
-                    Color renderTextColor = new Color(tColor.r, tColor.g, tColor.b, (int) (tColor.a * alpha));
-                    Color labelColor = new Color(255, 200, 60, (int) (255 * alpha));
+                    Color baseTextColor = textColor.get();
+                    Color renderTextColor = new Color(baseTextColor.r, baseTextColor.g, baseTextColor.b, (int) (baseTextColor.a * alpha));
                     Color bulletColor = new Color(70, 255, 110, (int) (255 * alpha));
 
-                    // Slide: masuk dari kiri saat fade-in, geser balik ke kiri saat fade-out
-                    float slideOffset = slideAnimation.get() ? (1F - alpha) * -15F * s : 0F;
+                    float slideOffset = slideAnimation.get() ? (1F - alpha) * -18F * s : 0F;
                     float entryX = x + slideOffset;
 
                     PlayerListEntry entry = findEntry(name);
 
+                    // 1. Draw Skin Head / Bullet Avatar
                     float textStartX;
                     if (entry != null && entry.getSkinTextures() != null) {
-                        // Ada skin -> gambar kepala player di kiri nama
-                        drawPlayerHead(event.drawContext, entry, entryX + padding, currentY - 1, headSize);
-                        textStartX = entryX + padding + headSize + 4 * s;
+                        drawPlayerHead(event.drawContext, entry, entryX + padding, currentY + 1F, headSize);
+                        textStartX = entryX + padding + headSize + 6F * s;
                     } else {
-                        // Fallback: bullet biasa kalau skin belum ke-load
-                        TextRenderer.get().render("●", entryX + padding, currentY, bulletColor, true);
-                        textStartX = entryX + padding + 14 * s;
+                        TextRenderer.get().render("●", entryX + padding, currentY + 2F * s, bulletColor, true);
+                        textStartX = entryX + padding + 12F * s;
                     }
 
-                    TextRenderer.get().render(name, textStartX, currentY, renderTextColor, true);
+                    // 2. Draw Player Name
+                    TextRenderer.get().render(name, textStartX, currentY + 2F * s, renderTextColor, true);
+                    float nameWidth = (float) TextRenderer.get().getWidth(name) * s;
 
+                    // 3. Draw Badge Tag (If specified as name:label)
                     if (label != null) {
-                        float nameWidth = (float) TextRenderer.get().getWidth(name);
-                        TextRenderer.get().render(" (" + label + ")", textStartX + nameWidth * s, currentY, labelColor, true);
+                        float badgeX = textStartX + nameWidth + 5F * s;
+                        float badgeWidth = (float) TextRenderer.get().getWidth(label) * s + 6F * s;
+                        float badgeHeight = 10F * s;
+
+                        Color bgBadge = badgeColor.get();
+                        Color renderBadgeBg = new Color(bgBadge.r, bgBadge.g, bgBadge.b, (int) (80 * alpha));
+                        Color renderBadgeText = new Color(255, 220, 120, (int) (255 * alpha));
+
+                        Renderer2D.COLOR.begin();
+                        Renderer2D.COLOR.quad(badgeX, currentY + 2F * s, badgeWidth, badgeHeight, renderBadgeBg);
+                        Renderer2D.COLOR.render();
+
+                        TextRenderer.get().render(label, badgeX + 3F * s, currentY + 2F * s, renderBadgeText, true);
+                    }
+
+                    // 4. Draw Ping Latency Indicator
+                    if (showPing.get() && entry != null) {
+                        int ping = entry.getLatency();
+                        String pingStr = ping + "ms";
+                        Color pingColor = ping < 100 ? new Color(100, 255, 100, (int) (200 * alpha)) :
+                            ping < 200 ? new Color(255, 200, 80, (int) (200 * alpha)) :
+                            new Color(255, 80, 80, (int) (200 * alpha));
+
+                        float pingW = (float) TextRenderer.get().getWidth(pingStr) * s;
+                        TextRenderer.get().render(pingStr, x + width - padding - pingW, currentY + 2F * s, pingColor, true);
                     }
                 }
             }
@@ -513,19 +453,20 @@ public class PlayerOnlineList extends Module {
             currentY += autoCompact.get() ? entryHeight * alpha : entryHeight;
         }
 
+        // Empty Status Placeholder
         if (!anyVisible && online.isEmpty()) {
             String line1 = "No Targets Online";
-            String line2 = "Waiting...";
+            String line2 = "Monitoring...";
 
-            double w1 = TextRenderer.get().getWidth(line1);
-            double w2 = TextRenderer.get().getWidth(line2);
+            float w1 = (float) TextRenderer.get().getWidth(line1) * s;
+            float w2 = (float) TextRenderer.get().getWidth(line2) * s;
 
-            float cx1 = x + (width / 2.0F) - ((float) w1 / 2.0F);
-            float cx2 = x + (width / 2.0F) - ((float) w2 / 2.0F);
+            float cx1 = x + (width / 2.0F) - (w1 / 2.0F);
+            float cx2 = x + (width / 2.0F) - (w2 / 2.0F);
 
-            Color grayColor = new Color(180, 180, 180, 255);
-            TextRenderer.get().render(line1, cx1, listStartY + 15 * s, grayColor, true);
-            TextRenderer.get().render(line2, cx2, listStartY + 32 * s, grayColor, true);
+            Color grayColor = new Color(160, 160, 170, 180);
+            TextRenderer.get().render(line1, cx1, listStartY + 12F * s, grayColor, true);
+            TextRenderer.get().render(line2, cx2, listStartY + 26F * s, grayColor, true);
         }
 
         event.drawContext.disableScissor();

@@ -381,6 +381,18 @@ public class ChunkStashModule extends Module {
         .build()
     );
 
+    private final Setting<Integer> tracerRadius = sgPerformance.add(new IntSetting.Builder()
+        .name("tracer-radius")
+        .description("Maximum distance in chunks from the player to show tracer arrows.")
+        .defaultValue(10)
+        .min(1)
+        .max(64)
+        .sliderMin(1)
+        .sliderMax(32)
+        .visible(chunkTracer::get)
+        .build()
+    );
+
     // Concurrent Thread-Safe Collections
     private final Map<ChunkPos, Integer> chunkScores = new ConcurrentHashMap<>();
     private final Set<ChunkPos> scannedChunks = Collections.newSetFromMap(new ConcurrentHashMap<>());
@@ -509,17 +521,22 @@ public class ChunkStashModule extends Module {
         int currentScore = 0;
         boolean portalFoundInChunk = false;
 
-        // Batas Y dunia yang aman & kompatibel di Fabric 1.21.11
+        // FIXED 1.21.11 Y Bounds: Mengambil batas Y aktual sesuai dimensi world saat ini
         int worldMinY = mc.world.getBottomY();
-        int worldMaxY = mc.world.getBottomY() + mc.world.getHeight() - 1;
+        int worldMaxY = mc.world.getTopYInclusive();
 
+        // Auto-swap agar lowerY selalu <= upperY (mencegah error jika min-y > max-y di GUI)
         int userMinY = Math.min(minY.get(), maxY.get());
         int userMaxY = Math.max(minY.get(), maxY.get());
 
-        int lowerY = Math.clamp(userMinY, worldMinY, worldMaxY);
-        int upperY = Math.clamp(userMaxY, worldMinY, worldMaxY);
+        // Clamp nilai ke rentang Y valid dunia Minecraft
+        int lowerY = Math.max(userMinY, worldMinY);
+        int upperY = Math.min(userMaxY, worldMaxY);
 
-        // STORAGE SCORE
+        // Jika rentang Y di luar batas dunia, lewati pindaian
+        if (lowerY > upperY) return;
+
+        // 1. STORAGE SCORE SCANNING
         int storageCountInChunk = 0;
         for (BlockEntity be : chunk.getBlockEntities().values()) {
             int blockY = be.getPos().getY();
@@ -535,7 +552,7 @@ public class ChunkStashModule extends Module {
             currentScore += (storageCountInChunk - storageCount.get()) * 5;
         }
 
-        // FINDER BLOCK SCORE & CHUNK PORTAL CHECK
+        // 2. FINDER BLOCK SCORE & CHUNK PORTAL CHECK
         if ((chunkProofStash.get() && !activeFinderSet.isEmpty()) || chunkPortal.get()) {
             int startX = cPos.getStartX();
             int startZ = cPos.getStartZ();
@@ -569,7 +586,7 @@ public class ChunkStashModule extends Module {
             currentScore += 32;
         }
 
-        // SCORE LOGIC UPDATE
+        // 3. SCORE LOGIC UPDATE & LOCK HIGH SCORE
         int finalScore = currentScore;
         if (chunkScores.containsKey(cPos)) {
             int oldScore = chunkScores.get(cPos);
@@ -643,23 +660,22 @@ public class ChunkStashModule extends Module {
         Color fillColor = new Color(baseColor.r, baseColor.g, baseColor.b, alpha);
         Color lineColor = new Color(baseColor.r, baseColor.g, baseColor.b, baseColor.a);
 
-        int renderDistSq = (mc.options.getClampedViewDistance() + 2) * 16;
-        renderDistSq *= renderDistSq;
-
+        // Abaikan batasan render distance server untuk stash yang sudah valid!
         for (Map.Entry<ChunkPos, Integer> entry : chunkScores.entrySet()) {
             ChunkPos pos = entry.getKey();
             int score = entry.getValue();
 
-            if (score < chunkFinderScore.get() || !mc.world.getChunkManager().isChunkLoaded(pos.x, pos.z)) continue;
-
-            if (pos.getStartPos().getSquaredDistance(mc.player.getBlockPos()) > renderDistSq) continue;
+            // Hanya render chunk yang sudah menjadi Stash Sah
+            if (score < chunkFinderScore.get()) continue;
 
             double minX = pos.getStartX();
             double minZ = pos.getStartZ();
             double maxX = pos.getEndX() + 1;
             double maxZ = pos.getEndZ() + 1;
 
-            double targetY = detectTopSurface.get()
+            // Jika chunk di-unload oleh server, gunakan Y manual agar tidak crash saat mengambil Heightmap surface
+            boolean isLoaded = mc.world.getChunkManager().isChunkLoaded(pos.x, pos.z);
+            double targetY = (detectTopSurface.get() && isLoaded)
                 ? mc.world.getTopY(Heightmap.Type.WORLD_SURFACE, pos.getCenterX(), pos.getCenterZ())
                 : manualY.get();
 
@@ -678,27 +694,35 @@ public class ChunkStashModule extends Module {
     private void onRender2D(Render2DEvent event) {
         if (mc.world == null || mc.player == null || chunkScores.isEmpty()) return;
 
-        int renderDistSq = (mc.options.getClampedViewDistance() + 2) * 16;
-        renderDistSq *= renderDistSq;
+        // Ambil nilai radius chunk dinamis dari konfigurasi GUI
+        int radiusChunks = tracerRadius.get();
+        double maxTracerDistSq = (radiusChunks * 16.0) * (radiusChunks * 16.0);
 
         if (chunkPointDebug.get()) {
             for (Map.Entry<ChunkPos, Integer> entry : chunkScores.entrySet()) {
                 ChunkPos pos = entry.getKey();
                 int score = entry.getValue();
 
-                if (score <= 0 || !mc.world.getChunkManager().isChunkLoaded(pos.x, pos.z)) continue;
-                if (pos.getStartPos().getSquaredDistance(mc.player.getBlockPos()) > renderDistSq) continue;
+                if (score <= 0) continue;
+
+                // Cek jarak pemain ke chunk berdasarkan setting radius
+                if (pos.getStartPos().getSquaredDistance(mc.player.getBlockPos()) > maxTracerDistSq) continue;
+
+                boolean isLoaded = mc.world.getChunkManager().isChunkLoaded(pos.x, pos.z);
+                if (!isLoaded && score < chunkFinderScore.get()) continue;
 
                 double centerX = pos.getCenterX();
                 double centerZ = pos.getCenterZ();
-                double surfaceY = mc.world.getTopY(Heightmap.Type.WORLD_SURFACE, (int) centerX, (int) centerZ) + 1.2;
+                double surfaceY = (isLoaded)
+                    ? mc.world.getTopY(Heightmap.Type.WORLD_SURFACE, (int) centerX, (int) centerZ) + 1.2
+                    : manualY.get() + 1.2;
 
                 Vector3d textWorldPos = new Vector3d(centerX, surfaceY, centerZ);
 
                 if (NametagUtils.to2D(textWorldPos, 1.5)) {
                     NametagUtils.begin(textWorldPos);
 
-                    String pointText = score + " Points";
+                    String pointText = score + " Points" + (!isLoaded ? " (Unloaded)" : "");
                     double nameWidth = TextRenderer.get().getWidth(pointText);
                     double nameHeight = TextRenderer.get().getHeight();
 
@@ -715,6 +739,7 @@ public class ChunkStashModule extends Module {
             }
         }
 
+        // --- TRACER PANAH (RADIUS DARI CONFIGURATION) ---
         if (chunkTracer.get()) {
             float screenCenterX = mc.getWindow().getScaledWidth() / 2.0f;
             float screenCenterY = mc.getWindow().getScaledHeight() / 2.0f;
@@ -731,13 +756,15 @@ public class ChunkStashModule extends Module {
                 ChunkPos pos = entry.getKey();
                 int score = entry.getValue();
 
-                if (score <= 0 || !mc.world.getChunkManager().isChunkLoaded(pos.x, pos.z)) continue;
-                if (pos.getStartPos().getSquaredDistance(mc.player.getBlockPos()) > renderDistSq) continue;
+                if (score <= 0) continue;
+
+                // Batasi tracer berdasarkan jarak konfigurasi
+                if (pos.getStartPos().getSquaredDistance(mc.player.getBlockPos()) > maxTracerDistSq) continue;
 
                 double diffX = pos.getCenterX() - mc.player.getX();
                 double diffZ = pos.getCenterZ() - mc.player.getZ();
 
-                // FIX TRACER DIRECTION: Arah yaw target - yaw player
+                // Hitung arah panah
                 double targetYaw = Math.toDegrees(Math.atan2(diffZ, diffX)) - 90.0;
                 double deltaYaw = MathHelper.wrapDegrees(targetYaw - mc.player.getYaw());
                 double angleRad = Math.toRadians(deltaYaw - 90.0);
@@ -748,7 +775,7 @@ public class ChunkStashModule extends Module {
                 if (score >= chunkFinderScore.get()) {
                     drawNativeArrow(context, screenCenterX, screenCenterY, radiusNormal, dirX, dirY, colorWhite);
                 }
-                else if (chunkPointDebug.get()) {
+                else if (chunkPointDebug.get() && mc.world.getChunkManager().isChunkLoaded(pos.x, pos.z)) {
                     drawNativeArrow(context, screenCenterX, screenCenterY, radiusDebug, dirX, dirY, colorGray);
                 }
             }

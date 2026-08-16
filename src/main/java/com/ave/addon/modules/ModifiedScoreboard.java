@@ -9,20 +9,21 @@ import meteordevelopment.meteorclient.gui.widgets.pressable.WButton;
 import meteordevelopment.meteorclient.settings.*;
 import meteordevelopment.meteorclient.systems.modules.Category;
 import meteordevelopment.meteorclient.systems.modules.Module;
-import net.minecraft.scoreboard.Scoreboard;
-import net.minecraft.scoreboard.ScoreboardDisplaySlot;
-import net.minecraft.scoreboard.ScoreboardEntry;
-import net.minecraft.scoreboard.ScoreboardObjective;
-import net.minecraft.scoreboard.Team;
+import net.minecraft.scoreboard.*;
+import net.minecraft.text.Style;
 import net.minecraft.text.Text;
+import net.minecraft.util.Formatting;
+import net.minecraft.util.Util;
 
 import java.awt.Desktop;
 import java.io.File;
 import java.io.FileReader;
 import java.io.FileWriter;
+import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 @SuppressWarnings({"unused", "SpellCheckingInspection"})
 public class ModifiedScoreboard extends Module {
@@ -48,10 +49,9 @@ public class ModifiedScoreboard extends Module {
     private final SettingGroup sgGeneral = settings.getDefaultGroup();
     private final SettingGroup sgScoreboard = settings.createGroup("Scoreboard Customization");
 
-    private ScoreboardConfig config = new ScoreboardConfig();
-
+    private final ScoreboardConfig config = new ScoreboardConfig();
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-    private volatile boolean savePending = false;
+    private final AtomicBoolean savePending = new AtomicBoolean(false);
 
     // --- GENERAL SETTINGS ---
     private final Setting<Preset> activePreset = sgGeneral.add(new EnumSetting.Builder<Preset>()
@@ -93,7 +93,7 @@ public class ModifiedScoreboard extends Module {
 
     @Override
     public void onDeactivate() {
-        if (savePending) {
+        if (savePending.get()) {
             savePresetsToFile();
         }
     }
@@ -120,13 +120,12 @@ public class ModifiedScoreboard extends Module {
     private void openTutorialFile() {
         try {
             File aveDir = new File(mc.runDirectory, "AVE_Addon");
-            if (!aveDir.exists()) {
-                aveDir.mkdirs();
+            if (!aveDir.exists() && !aveDir.mkdirs()) {
+                warning("Failed to create directory: " + aveDir.getAbsolutePath());
             }
 
             File tutorialFile = new File(aveDir, "modifiedscoreboard_tutorial.txt");
 
-            // Selalu write / update isi tutorial terbaru
             String tutorialContent = """
                 ================================================================================
                                    AVE ADDON - MODIFIED SCOREBOARD TUTORIAL
@@ -189,21 +188,21 @@ public class ModifiedScoreboard extends Module {
                 ================================================================================
                 """;
 
-            try (FileWriter writer = new FileWriter(tutorialFile)) {
+            try (FileWriter writer = new FileWriter(tutorialFile, StandardCharsets.UTF_8)) {
                 writer.write(tutorialContent);
             }
 
-            // Buka file txt secara otomatis menggunakan Text Editor bawaan OS
-            if (Desktop.isDesktopSupported()) {
+            // Buka file txt secara otomatis (dengan fallback aman untuk AWT Desktop / OS native)
+            if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.OPEN)) {
                 Desktop.getDesktop().open(tutorialFile);
                 info("Opened tutorial file: " + tutorialFile.getAbsolutePath());
             } else {
-                warning("Desktop API is not supported on your OS. File created at: " + tutorialFile.getAbsolutePath());
+                Util.getOperatingSystem().open(tutorialFile);
+                info("Opened tutorial file via System native: " + tutorialFile.getAbsolutePath());
             }
 
         } catch (Exception e) {
-            e.printStackTrace();
-            error("Failed to create or open tutorial file!");
+            error("Failed to create or open tutorial file: " + e.getMessage());
         }
     }
 
@@ -235,27 +234,26 @@ public class ModifiedScoreboard extends Module {
         return new File(configDir, "modified_scoreboard.json");
     }
 
-    private synchronized void requestSave() {
-        if (savePending) return;
-        savePending = true;
-
-        CompletableFuture.delayedExecutor(1, TimeUnit.SECONDS).execute(() -> {
-            try {
-                savePresetsToFile();
-            } finally {
-                savePending = false;
-            }
-        });
+    private void requestSave() {
+        if (savePending.compareAndSet(false, true)) {
+            CompletableFuture.delayedExecutor(1, TimeUnit.SECONDS).execute(() -> {
+                try {
+                    savePresetsToFile();
+                } finally {
+                    savePending.set(false);
+                }
+            });
+        }
     }
 
     private synchronized void savePresetsToFile() {
         try {
             File configFile = getConfigFile();
-            try (FileWriter writer = new FileWriter(configFile)) {
+            try (FileWriter writer = new FileWriter(configFile, StandardCharsets.UTF_8)) {
                 GSON.toJson(config, writer);
             }
         } catch (Exception e) {
-            e.printStackTrace();
+            error("Failed saving scoreboard presets: " + e.getMessage());
         }
     }
 
@@ -267,7 +265,7 @@ public class ModifiedScoreboard extends Module {
                 return;
             }
 
-            try (FileReader reader = new FileReader(configFile)) {
+            try (FileReader reader = new FileReader(configFile, StandardCharsets.UTF_8)) {
                 ScoreboardConfig loadedConfig = GSON.fromJson(reader, ScoreboardConfig.class);
                 if (loadedConfig != null) {
                     if (loadedConfig.headers != null) config.headers.putAll(loadedConfig.headers);
@@ -278,7 +276,7 @@ public class ModifiedScoreboard extends Module {
                 }
             }
         } catch (Exception e) {
-            e.printStackTrace();
+            error("Failed loading scoreboard presets: " + e.getMessage());
         }
     }
 
@@ -355,11 +353,13 @@ public class ModifiedScoreboard extends Module {
         text.visit((style, literal) -> {
             if (style.getColor() != null) {
                 String colorName = style.getColor().getName();
-                net.minecraft.util.Formatting formatting = net.minecraft.util.Formatting.byName(colorName);
+                Formatting formatting = Formatting.byName(colorName);
                 if (formatting != null) {
                     sb.append("§").append(formatting.getCode());
                 } else if (colorName.startsWith("#")) {
                     sb.append("&#").append(colorName.substring(1));
+                } else {
+                    sb.append("&#").append(colorName);
                 }
             } else {
                 if (sb.length() > 0 && !sb.toString().endsWith("§r")) {
@@ -375,16 +375,21 @@ public class ModifiedScoreboard extends Module {
 
             sb.append(literal);
             return Optional.empty();
-        }, net.minecraft.text.Style.EMPTY);
+        }, Style.EMPTY);
 
         return sb.toString();
     }
 
     public String getCustomHeader() {
-        return headerText.get();
+        return PlaceholderResolver.parse(headerText.get());
     }
 
     public List<String> getCustomLines() {
-        return scoreboardLines.get();
+        List<String> rawLines = scoreboardLines.get();
+        List<String> parsedLines = new ArrayList<>(rawLines.size());
+        for (String line : rawLines) {
+            parsedLines.add(PlaceholderResolver.parse(line));
+        }
+        return parsedLines;
     }
 }

@@ -8,10 +8,10 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.registry.Registries;
 import net.minecraft.util.Identifier;
-
 import java.lang.management.ManagementFactory;
 import java.lang.management.MemoryMXBean;
 import java.text.DecimalFormat;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -232,12 +232,32 @@ public class PlaceholderResolver {
     }
 
     private static String getModuleStatus(String moduleName) {
+        if (moduleName == null || moduleName.isEmpty()) return "N/A";
+
+        // Ubah input query dari placeholder: ubah spasi/simbol non-alphanumeric jadi '-' dan lowercase
+        String normalizedQuery = normalizeModuleName(moduleName);
+
         for (Module m : Modules.get().getAll()) {
-            if (m.name.equalsIgnoreCase(moduleName) || m.title.equalsIgnoreCase(moduleName)) {
+            // Normalisasi m.name dan m.title bawaan Meteor Client
+            String normalizedName = normalizeModuleName(m.name);
+            String normalizedTitle = normalizeModuleName(m.title);
+
+            if (normalizedName.equals(normalizedQuery) || normalizedTitle.equals(normalizedQuery)) {
                 return m.isActive() ? "ON" : "OFF";
             }
         }
         return "N/A";
+    }
+
+    /**
+     * Helper method untuk mengubah nama modul menjadi format seragam (Kebab-Case):
+     * Contoh: "Freecam Plus" / "Freecam+" -> "freecam-plus"
+     */
+    private static String normalizeModuleName(String name) {
+        if (name == null) return "";
+        return name.toLowerCase(Locale.ROOT)
+            .replaceAll("[^a-z0-9]+", "-") // Ganti simbol dan spasi dengan '-'
+            .replaceAll("^-+|-+$", "");    // Buang tanda '-' di awal atau akhir jika ada
     }
 
     private static String getDimensionName() {

@@ -133,6 +133,13 @@ Automates retrieving Tridents from Vaults in Trial Chambers:
 * **Auto-Unlock Trigger:** Instantly interacts with the Vault using the Trial Key the exact tick a Trident is displayed in the preview slot.
 * **Settings:** Customizable interaction delay (ticks) and optional chat status notifications.
 
+### 🔄 Reconnect
+Allows you to quickly reconnect to the current server:
+* **Singleplayer Guard:** Automatically deactivates and outputs a chat warning (`"Sorry!, this module does not work in singleplayer!"`) if triggered inside a singleplayer world.
+* **Delay Disconnect:** Configurable delay in ticks before initiating the disconnect action. If the module is turned off prior to disconnection, execution is instantly cancelled.
+* **Delay Reconnect:** Configurable countdown in ticks after disconnecting before reconnecting to the server.
+* **Dynamic Overlay Indicators:** Displays customizable Title, Subtitle, and Actionbar overlays supporting `{timer}`, `{server-ip}`, `{port}`, and color code formatting (`&`).
+
 ### ⚙️ Config Manager (Centralized Persistence)
 AVE Addon includes a dedicated **ConfigManager** system to handle all module configurations seamlessly:
 * **Centralized Directory:** Automatically creates and organizes configuration files inside `.minecraft/AVE_Addon/Config/`.
