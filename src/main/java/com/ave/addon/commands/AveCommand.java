@@ -20,11 +20,11 @@ public class AveCommand extends Command {
         builder.executes(context -> {
             ChatUtils.info("§7[§cAVE§7] Usage:");
             ChatUtils.info("§7 - §e.ave export <filename> [--anonymous] [--active-only]");
-            ChatUtils.info("§7 - §e.ave import <filename>");
+            ChatUtils.info("§7 - §e.ave import <filename> [--no-keybinds]");
             return SINGLE_SUCCESS;
         });
 
-        // Sub-command: .ave export <nama_file> [--anonymous] [--active-only]
+        // Sub-command: .ave export <filename> [--anonymous] [--active-only]
         builder.then(literal("export")
             .then(argument("filename", StringArgumentType.string())
                 // Default: Export biasa
@@ -66,7 +66,7 @@ public class AveCommand extends Command {
             )
         );
 
-        // Sub-command: .ave import <nama_file>
+        // Sub-command: .ave import <filename> [--no-keybinds]
         builder.then(literal("import")
             .then(argument("filename", StringArgumentType.string())
                 .suggests((context, suggestionsBuilder) -> {
@@ -77,7 +77,7 @@ public class AveCommand extends Command {
                                 String fullFileName = file.getName();
                                 String nameWithoutExt = fullFileName.replace(".json", "");
 
-                                // Merekomendasikan opsi dengan atau tanpa ekstensi .json
+                                // Recommend options with or without .json extension
                                 suggestionsBuilder.suggest(nameWithoutExt);
                                 suggestionsBuilder.suggest(fullFileName);
                             }
@@ -85,11 +85,20 @@ public class AveCommand extends Command {
                     }
                     return suggestionsBuilder.buildFuture();
                 })
+                // Standard Import without flags
                 .executes(context -> {
                     String fileName = StringArgumentType.getString(context, "filename");
-                    ConfigManager.importPreset(fileName);
+                    ConfigManager.importPreset(fileName, false);
                     return SINGLE_SUCCESS;
                 })
+                // Flag: --no-keybinds
+                .then(literal("--no-keybinds")
+                    .executes(context -> {
+                        String fileName = StringArgumentType.getString(context, "filename");
+                        ConfigManager.importPreset(fileName, true);
+                        return SINGLE_SUCCESS;
+                    })
+                )
             )
         );
     }
