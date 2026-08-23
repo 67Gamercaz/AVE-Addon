@@ -1,7 +1,7 @@
 package com.ave.addon.mixins;
 
-import com.ave.addon.modules.FreecamPlus;
-import com.ave.addon.modules.FreelookPlus;
+import com.ave.addon.modules.camera.FreecamPlus;
+import com.ave.addon.modules.camera.FreelookPlus;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import net.minecraft.client.render.Camera;
 import net.minecraft.entity.Entity;
@@ -40,12 +40,13 @@ public abstract class CameraMixin {
                 float targetYaw = focusedEntity.getYaw(tickDelta);
                 float targetPitch = focusedEntity.getPitch(tickDelta);
 
-                FreecamPlus.cameraX = MathHelper.lerp(FreecamPlus.RETURN_SPEED, FreecamPlus.cameraX, targetPos.x);
-                FreecamPlus.cameraY = MathHelper.lerp(FreecamPlus.RETURN_SPEED, FreecamPlus.cameraY, targetPos.y);
-                FreecamPlus.cameraZ = MathHelper.lerp(FreecamPlus.RETURN_SPEED, FreecamPlus.cameraZ, targetPos.z);
+                // Menggunakan BASE_RETURN_SPEED
+                FreecamPlus.cameraX = MathHelper.lerp(FreecamPlus.BASE_RETURN_SPEED, FreecamPlus.cameraX, targetPos.x);
+                FreecamPlus.cameraY = MathHelper.lerp(FreecamPlus.BASE_RETURN_SPEED, FreecamPlus.cameraY, targetPos.y);
+                FreecamPlus.cameraZ = MathHelper.lerp(FreecamPlus.BASE_RETURN_SPEED, FreecamPlus.cameraZ, targetPos.z);
 
-                FreecamPlus.cameraYaw = MathHelper.lerpAngleDegrees(FreecamPlus.RETURN_SPEED, FreecamPlus.cameraYaw, targetYaw);
-                FreecamPlus.cameraPitch = MathHelper.lerpAngleDegrees(FreecamPlus.RETURN_SPEED, FreecamPlus.cameraPitch, targetPitch);
+                FreecamPlus.cameraYaw = MathHelper.lerpAngleDegrees(FreecamPlus.BASE_RETURN_SPEED, FreecamPlus.cameraYaw, targetYaw);
+                FreecamPlus.cameraPitch = MathHelper.lerpAngleDegrees(FreecamPlus.BASE_RETURN_SPEED, FreecamPlus.cameraPitch, targetPitch);
 
                 setPos(new Vec3d(FreecamPlus.cameraX, FreecamPlus.cameraY, FreecamPlus.cameraZ));
                 setRotation(FreecamPlus.cameraYaw, FreecamPlus.cameraPitch);
@@ -125,10 +126,8 @@ public abstract class CameraMixin {
                 double yawRad = Math.toRadians(currentYaw);
                 double pitchRad = Math.toRadians(currentPitch);
 
-                // FIX PIT CH & DIRECTION CALCULATIONS:
-                // Minecraft yaw 0 = South (+Z), 90 = West (-X).
                 double offsetX = Math.sin(yawRad) * Math.cos(pitchRad) * currentDist;
-                double offsetY = Math.sin(pitchRad) * currentDist; // Dihapus tanda minus (-) agar tidak terbalik saat mengadah/menunduk
+                double offsetY = Math.sin(pitchRad) * currentDist;
                 double offsetZ = -Math.cos(yawRad) * Math.cos(pitchRad) * currentDist;
 
                 Vec3d cameraTarget = eyePos.add(offsetX, offsetY, offsetZ);

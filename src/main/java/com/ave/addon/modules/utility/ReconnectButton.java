@@ -1,6 +1,6 @@
-package com.ave.addon.modules;
+package com.ave.addon.modules.utility;
 
-import com.ave.addon.gui.ReconnectFakeWorldScreen;
+import com.ave.addon.gui.ReconnectScreen;
 import meteordevelopment.meteorclient.events.packets.PacketEvent;
 import meteordevelopment.meteorclient.events.world.TickEvent;
 import meteordevelopment.meteorclient.settings.*;
@@ -14,7 +14,7 @@ import net.minecraft.network.packet.c2s.common.KeepAliveC2SPacket;
 import net.minecraft.text.Text;
 
 @SuppressWarnings({"unused", "SpellCheckingInspection"})
-public class Reconnect extends Module {
+public class ReconnectButton extends Module {
 
     private final SettingGroup sgGeneral = settings.getDefaultGroup();
 
@@ -65,7 +65,7 @@ public class Reconnect extends Module {
     private ServerAddress savedServerAddress = null;
     private boolean isBlockingKeepAlive = false;
 
-    public Reconnect(Category category) {
+    public ReconnectButton(Category category) {
         super(category, "reconnect", "Allows you to quickly reconnect! (Only works in server)");
     }
 
@@ -126,7 +126,7 @@ public class Reconnect extends Module {
             toggle();
 
             // 2. SetScreen secara SINKRON (tanpa mc.execute) agar ReconnectFakeWorldScreen aktif SEKETIK
-            mc.setScreen(new ReconnectFakeWorldScreen(info, addr, reconnectDelay, title, subtitle, actionbar));
+            mc.setScreen(new ReconnectScreen(info, addr, reconnectDelay, title, subtitle, actionbar));
 
             // 3. Eksekusi disconnect socket
             if (mc.getNetworkHandler() != null && mc.getNetworkHandler().getConnection() != null) {

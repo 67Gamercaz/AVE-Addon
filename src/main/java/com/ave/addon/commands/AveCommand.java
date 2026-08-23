@@ -26,7 +26,7 @@ public class AveCommand extends Command {
 
         // Sub-command: .ave export <filename> [--anonymous] [--active-only]
         builder.then(literal("export")
-            .then(argument("filename", StringArgumentType.string())
+            .then(argument("filename", StringArgumentType.word())
                 // Default: Export biasa
                 .executes(context -> {
                     String fileName = StringArgumentType.getString(context, "filename");
@@ -68,7 +68,7 @@ public class AveCommand extends Command {
 
         // Sub-command: .ave import <filename> [--no-keybinds]
         builder.then(literal("import")
-            .then(argument("filename", StringArgumentType.string())
+            .then(argument("filename", StringArgumentType.word())
                 .suggests((context, suggestionsBuilder) -> {
                     if (ConfigManager.CONFIG_DIR.exists()) {
                         File[] files = ConfigManager.CONFIG_DIR.listFiles((dir, name) -> name.endsWith(".json"));
@@ -77,7 +77,6 @@ public class AveCommand extends Command {
                                 String fullFileName = file.getName();
                                 String nameWithoutExt = fullFileName.replace(".json", "");
 
-                                // Recommend options with or without .json extension
                                 suggestionsBuilder.suggest(nameWithoutExt);
                                 suggestionsBuilder.suggest(fullFileName);
                             }
@@ -85,7 +84,7 @@ public class AveCommand extends Command {
                     }
                     return suggestionsBuilder.buildFuture();
                 })
-                // Standard Import without flags
+                // Standard Import (tanpa flag --no-keybinds)
                 .executes(context -> {
                     String fileName = StringArgumentType.getString(context, "filename");
                     ConfigManager.importPreset(fileName, false);

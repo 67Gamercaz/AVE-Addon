@@ -1,4 +1,4 @@
-package com.ave.addon.modules;
+package com.ave.addon.modules.camera;
 
 import meteordevelopment.meteorclient.events.game.GameJoinedEvent;
 import meteordevelopment.meteorclient.events.game.GameLeftEvent;
@@ -28,7 +28,7 @@ import org.lwjgl.glfw.GLFW;
 @SuppressWarnings({"unused", "SpellCheckingInspection"})
 public class FreecamPlus extends Module {
     // --- CONSTANTS ---
-    public static final float RETURN_SPEED = 0.15f;
+    public static final float BASE_RETURN_SPEED = 0.15f;
     private static final double MOVEMENT_SCALE = 0.25;
     private static final int ESP_FILL_ALPHA = 40;
     private static final float TRACER_RADIUS = 45.0f;
@@ -45,6 +45,9 @@ public class FreecamPlus extends Module {
     public static boolean isReturning = false;
 
     private RegistryKey<World> lastDimension;
+
+    // Adaptive Return Acceleration state for fast-moving targets (e.g. Elytra)
+    private float returnProgressFactor = 0.0f;
 
     // --- SETTINGS GROUPS ---
     private final SettingGroup sgGeneral = settings.getDefaultGroup();
@@ -114,6 +117,20 @@ public class FreecamPlus extends Module {
     );
 
     // --- UTILITY SETTINGS ---
+    public final Setting<Boolean> staySneak = sgUtility.add(new BoolSetting.Builder()
+        .name("stay-sneak")
+        .description("Forces player body to remain in sneaking pose during freecam. If off, player remains standing.")
+        .defaultValue(true)
+        .build()
+    );
+
+    public final Setting<Boolean> reloadChunk = sgUtility.add(new BoolSetting.Builder()
+        .name("reload-chunk")
+        .description("Reloads world chunks on activation and deactivation to fix rendering glitches.")
+        .defaultValue(true)
+        .build()
+    );
+
     public final Setting<Boolean> disableOnDimensionChange = sgUtility.add(new BoolSetting.Builder()
         .name("disable-on-dimension-change")
         .description("Automatically disables Freecam after the player enters a different dimension.")
@@ -153,6 +170,8 @@ public class FreecamPlus extends Module {
         super(category, "Freecam+", "Freecam like Krypton Client!");
     }
 
+    private boolean wasSneakingOnActivate = false;
+
     @Override
     public void onActivate() {
         if (mc.player == null || mc.world == null) return;
@@ -163,20 +182,42 @@ public class FreecamPlus extends Module {
             return;
         }
 
+        wasSneakingOnActivate = mc.player.isSneaking();
+
         resetPositionsToPlayer();
 
         lastDimension = mc.world.getRegistryKey();
         isReturning = false;
         isActive = true;
+        returnProgressFactor = 0.0f;
+
+        // Reload world renderer chunks on activation
+        if (reloadChunk.get() && mc.worldRenderer != null) {
+            mc.worldRenderer.reload();
+        }
+    }
+
+    public boolean shouldBeSneaking() {
+        if (!isActive || isReturning) return false;
+        if (staySneak.get()) {
+            return wasSneakingOnActivate;
+        }
+        return false;
     }
 
     @Override
     public void onDeactivate() {
         if (cinematicReturn.get() && mc.player != null) {
             isReturning = true;
+            returnProgressFactor = 0.0f;
         } else {
             isActive = false;
             isReturning = false;
+        }
+
+        // Reload world renderer chunks on deactivation
+        if (reloadChunk.get() && mc.worldRenderer != null) {
+            mc.worldRenderer.reload();
         }
     }
 
@@ -216,9 +257,6 @@ public class FreecamPlus extends Module {
         cameraPitch = targetTextPitch;
     }
 
-    /**
-     * Mencegah camera flick saat mouse diputar cepat
-     */
     public static void updateMouseRotation(double yawDelta, double pitchDelta) {
         if (!isActive || isReturning) return;
 
@@ -230,7 +268,44 @@ public class FreecamPlus extends Module {
     private void onTick(TickEvent.Post event) {
         if (mc.player == null || mc.world == null || !isActive) return;
 
-        if (isReturning) return;
+        if (!isReturning) {
+            if (staySneak.get()) {
+                mc.player.setSneaking(true);
+            } else {
+                mc.player.setSneaking(false);
+            }
+        }
+
+        if (isReturning) {
+            double headX = mc.player.getX();
+            double headY = mc.player.getEyeY();
+            double headZ = mc.player.getZ();
+
+            double distSq = Math.pow(cameraX - headX, 2) + Math.pow(cameraY - headY, 2) + Math.pow(cameraZ - headZ, 2);
+
+            returnProgressFactor += 0.02f;
+            float dynamicReturnSpeed = BASE_RETURN_SPEED + returnProgressFactor;
+
+            if (distSq > 100.0) {
+                dynamicReturnSpeed += 0.25f;
+            }
+
+            double lerpFactor = MathHelper.clamp(dynamicReturnSpeed, 0.0f, 1.0f);
+
+            cameraX = MathHelper.lerp(lerpFactor, cameraX, headX);
+            cameraY = MathHelper.lerp(lerpFactor, cameraY, headY);
+            cameraZ = MathHelper.lerp(lerpFactor, cameraZ, headZ);
+
+            cameraYaw = MathHelper.lerpAngleDegrees((float) lerpFactor, cameraYaw, mc.player.getYaw());
+            cameraPitch = MathHelper.lerpAngleDegrees((float) lerpFactor, cameraPitch, mc.player.getPitch());
+
+            if (distSq < 0.05) {
+                isActive = false;
+                isReturning = false;
+                returnProgressFactor = 0.0f;
+            }
+            return;
+        }
 
         if (disableOnDimensionChange.get() && mc.world.getRegistryKey() != lastDimension) {
             forceResetModule();
@@ -360,7 +435,6 @@ public class FreecamPlus extends Module {
 
         double calculatedTargetYaw = Math.toDegrees(Math.atan2(diffZ, diffX)) - 90.0;
 
-        // FIX TRACER DIRECTION: Delta yaw target - camera yaw
         float cameraYawVal = camera.getYaw();
         double deltaYaw = MathHelper.wrapDegrees(calculatedTargetYaw - cameraYawVal);
         double angleRad = Math.toRadians(deltaYaw - 90.0);

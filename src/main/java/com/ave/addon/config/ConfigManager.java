@@ -9,11 +9,11 @@ import meteordevelopment.meteorclient.utils.player.ChatUtils;
 import meteordevelopment.meteorclient.utils.render.color.Color;
 import meteordevelopment.meteorclient.utils.render.color.SettingColor;
 import net.minecraft.block.Block;
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.EntityType;
 import net.minecraft.item.Item;
 import net.minecraft.registry.Registries;
 import net.minecraft.util.Identifier;
-import net.minecraft.client.MinecraftClient;
 
 import java.io.*;
 import java.nio.charset.StandardCharsets;
@@ -24,7 +24,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 
-@SuppressWarnings({"rawtypes", "unchecked"})
+@SuppressWarnings({"rawtypes", "unchecked", "unused"})
 public class ConfigManager {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final DateTimeFormatter ISO_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss");
@@ -47,12 +47,15 @@ public class ConfigManager {
         if (!fileName.endsWith(".json")) fileName += ".json";
 
         try {
-            if (!CONFIG_DIR.exists()) CONFIG_DIR.mkdirs();
+            if (!CONFIG_DIR.exists() && !CONFIG_DIR.mkdirs()) {
+                ChatUtils.error("§7[§cAVE§7] Failed to create config directory!");
+                return false;
+            }
 
             File targetFile = new File(CONFIG_DIR, fileName);
             JsonObject root = new JsonObject();
 
-            // 1. Metadata Header
+            // Metadata Header
             root.addProperty("addon", ADDON_ID);
 
             if (!anonymous) {
@@ -79,6 +82,16 @@ public class ConfigManager {
                 JsonObject moduleData = new JsonObject();
                 moduleData.addProperty("active", module.isActive());
 
+                // EXPORT DETIL KONTROL/KEYBIND
+                if (module.keybind != null) {
+                    JsonObject kbJson = new JsonObject();
+                    kbJson.addProperty("isKey", module.keybind.isKey());
+                    kbJson.addProperty("value", module.keybind.getValue());
+                    kbJson.addProperty("str", module.keybind.toString());
+                    moduleData.add("keybind", kbJson);
+                }
+                moduleData.addProperty("toggleOnBindRelease", module.toggleOnBindRelease);
+
                 JsonObject settingsJson = new JsonObject();
 
                 module.settings.forEach(group -> group.forEach(setting -> {
@@ -99,7 +112,6 @@ public class ConfigManager {
                 GSON.toJson(root, writer);
             }
 
-            // Chat Summary Information
             long fileSizeKb = Math.max(1, targetFile.length() / 1024);
             ChatUtils.info("§7[§cAVE§7] Exported: §e" + targetFile.getName() + (anonymous ? " §8(Anonymous)" : ""));
             ChatUtils.info("§7 - §a" + totalModulesCount.get() + " §7modules | §a" + totalSettingsCount.get() + " §7settings | §e" + fileSizeKb + " KB");
@@ -119,8 +131,7 @@ public class ConfigManager {
      * Import module preset from JSON file with optional flags (e.g., --no-keybinds).
      */
     public static boolean importPreset(String fileName, boolean noKeybinds) {
-        final String cleanFileName = fileName.replace("--no-keybinds", "").trim();
-        final String targetFileName = cleanFileName.endsWith(".json") ? cleanFileName : cleanFileName + ".json";
+        final String targetFileName = fileName.endsWith(".json") ? fileName : fileName + ".json";
         File targetFile = new File(CONFIG_DIR, targetFileName);
 
         if (!targetFile.exists()) {
@@ -131,7 +142,6 @@ public class ConfigManager {
         try (Reader reader = new InputStreamReader(new FileInputStream(targetFile), StandardCharsets.UTF_8)) {
             JsonObject root = JsonParser.parseReader(reader).getAsJsonObject();
 
-            // Strict Header Validation
             if (!root.has("addon") || !root.get("addon").getAsString().equals(ADDON_ID)) {
                 ChatUtils.error("§7[§cAVE§7] Import rejected! File is not a valid preset for " + ADDON_ID);
                 return false;
@@ -145,12 +155,10 @@ public class ConfigManager {
             int configVersion = root.has("config-version") ? root.get("config-version").getAsInt() : 1;
             String author = root.has("author") ? root.get("author").getAsString() : "Anonymous";
 
-            // Automatic Backup Creation
             createAutoBackup(targetFile);
 
             JsonObject modulesJson = root.getAsJsonObject("modules");
 
-            // Execute Import on Main Client Thread
             MinecraftClient.getInstance().execute(() -> {
                 int loadedModules = 0;
                 int loadedSettings = 0;
@@ -161,11 +169,38 @@ public class ConfigManager {
                         JsonObject moduleData = modulesJson.getAsJsonObject(module.name);
 
                         if (configVersion == 1) {
-                            // Safe Toggle Handling
                             if (moduleData.has("active")) {
                                 boolean shouldBeActive = moduleData.get("active").getAsBoolean();
                                 if (module.isActive() != shouldBeActive) {
                                     module.toggle();
+                                }
+                            }
+
+                            if (moduleData.has("toggleOnBindRelease")) {
+                                module.toggleOnBindRelease = moduleData.get("toggleOnBindRelease").getAsBoolean();
+                            }
+
+                            // IMPORT SEMUA KONTROL / KEYBIND
+                            if (noKeybinds) {
+                                if (module.keybind != null) {
+                                    module.keybind.set(false, -1, 0); // Force NONE
+                                }
+                            } else if (moduleData.has("keybind") && module.keybind != null) {
+                                JsonElement kbElement = moduleData.get("keybind");
+                                if (kbElement.isJsonObject()) {
+                                    JsonObject kbObj = kbElement.getAsJsonObject();
+                                    boolean isKey = kbObj.has("isKey") && kbObj.get("isKey").getAsBoolean();
+                                    int value = kbObj.has("value") ? kbObj.get("value").getAsInt() : -1;
+
+                                    module.keybind.set(isKey, value, 0);
+                                } else if (kbElement.isJsonPrimitive()) {
+                                    // Backward Compatibility untuk format lama (String / Integer)
+                                    try {
+                                        int val = Integer.parseInt(kbElement.getAsString());
+                                        module.keybind.set(true, val, 0);
+                                    } catch (Exception ignored) {
+                                        module.keybind.set(false, -1, 0);
+                                    }
                                 }
                             }
 
@@ -185,11 +220,6 @@ public class ConfigManager {
                                     }
                                 }
                             }
-                        }
-
-                        // Apply --no-keybinds flag: Reset keybind for AVE modules
-                        if (noKeybinds && module.keybind != null) {
-                            module.keybind.set(false, -1, 0);
                         }
 
                         loadedModules++;
@@ -212,9 +242,6 @@ public class ConfigManager {
         return importPreset(rawInput, noKeybinds);
     }
 
-    /**
-     * Fetch list of available preset files inside Config directory.
-     */
     public static List<String> getAvailablePresets() {
         if (!CONFIG_DIR.exists()) return Collections.emptyList();
 
@@ -227,70 +254,67 @@ public class ConfigManager {
             .toList();
     }
 
-    /**
-     * Serialize settings to JSON, including standard primitives, registry pickers, and objects.
-     */
     private static void addSettingToJson(JsonObject json, Setting setting) {
         Object val = setting.get();
         if (val == null) return;
 
-        if (val instanceof Boolean b) {
-            json.addProperty(setting.name, b);
-        } else if (val instanceof Number n) {
-            json.addProperty(setting.name, n);
-        } else if (val instanceof Enum<?> e) {
-            json.addProperty(setting.name, e.name());
-        } else if (val instanceof SettingColor color) {
-            JsonObject colorJson = new JsonObject();
-            colorJson.addProperty("r", color.r);
-            colorJson.addProperty("g", color.g);
-            colorJson.addProperty("b", color.b);
-            colorJson.addProperty("a", color.a);
-            json.add(setting.name, colorJson);
-        } else if (val instanceof Color color) {
-            JsonObject colorJson = new JsonObject();
-            colorJson.addProperty("r", color.r);
-            colorJson.addProperty("g", color.g);
-            colorJson.addProperty("b", color.b);
-            colorJson.addProperty("a", color.a);
-            json.add(setting.name, colorJson);
-        } else if (val instanceof Block block) {
-            json.addProperty(setting.name, Registries.BLOCK.getId(block).toString());
-        } else if (val instanceof Item item) {
-            json.addProperty(setting.name, Registries.ITEM.getId(item).toString());
-        } else if (val instanceof EntityType<?> entityType) {
-            json.addProperty(setting.name, Registries.ENTITY_TYPE.getId(entityType).toString());
-        } else if (val instanceof Collection<?> collection) {
-            JsonArray array = new JsonArray();
-            for (Object item : collection) {
-                if (item instanceof Block block) {
-                    array.add(Registries.BLOCK.getId(block).toString());
-                } else if (item instanceof Item itemObj) {
-                    array.add(Registries.ITEM.getId(itemObj).toString());
-                } else if (item instanceof EntityType<?> entityType) {
-                    array.add(Registries.ENTITY_TYPE.getId(entityType).toString());
-                } else if (item instanceof Enum<?> e) {
-                    array.add(e.name());
-                } else {
-                    array.add(item.toString());
-                }
+        switch (val) {
+            case Boolean b -> json.addProperty(setting.name, b);
+            case Number n -> json.addProperty(setting.name, n);
+            case Enum<?> e -> json.addProperty(setting.name, e.name());
+            case SettingColor color -> {
+                JsonObject colorJson = new JsonObject();
+                colorJson.addProperty("r", color.r);
+                colorJson.addProperty("g", color.g);
+                colorJson.addProperty("b", color.b);
+                colorJson.addProperty("a", color.a);
+                json.add(setting.name, colorJson);
             }
-            json.add(setting.name, array);
-        } else if (val instanceof Keybind keybind) {
-            json.addProperty(setting.name, keybind.toString());
-        } else {
-            json.addProperty(setting.name, val.toString());
+            case Color color -> {
+                JsonObject colorJson = new JsonObject();
+                colorJson.addProperty("r", color.r);
+                colorJson.addProperty("g", color.g);
+                colorJson.addProperty("b", color.b);
+                colorJson.addProperty("a", color.a);
+                json.add(setting.name, colorJson);
+            }
+            case Block block -> json.addProperty(setting.name, Registries.BLOCK.getId(block).toString());
+            case Item item -> json.addProperty(setting.name, Registries.ITEM.getId(item).toString());
+            case EntityType<?> entityType -> json.addProperty(setting.name, Registries.ENTITY_TYPE.getId(entityType).toString());
+            case Collection<?> collection -> {
+                JsonArray array = new JsonArray();
+                for (Object item : collection) {
+                    switch (item) {
+                        case Block block -> array.add(Registries.BLOCK.getId(block).toString());
+                        case Item itemObj -> array.add(Registries.ITEM.getId(itemObj).toString());
+                        case EntityType<?> entityType -> array.add(Registries.ENTITY_TYPE.getId(entityType).toString());
+                        case Enum<?> e -> array.add(e.name());
+                        case null, default -> array.add(item != null ? item.toString() : "");
+                    }
+                }
+                json.add(setting.name, array);
+            }
+            case Keybind keybind -> {
+                JsonObject kbJson = new JsonObject();
+                kbJson.addProperty("isKey", keybind.isKey());
+                kbJson.addProperty("value", keybind.getValue());
+                json.add(setting.name, kbJson);
+            }
+            default -> json.addProperty(setting.name, val.toString());
         }
     }
 
-    /**
-     * Deserialize JSON data into Meteor Client Settings (Primitives, Selectors & Pickers).
-     */
     private static boolean parseSettingFromJson(Module module, Setting setting, JsonElement element) {
         try {
             boolean result = false;
 
-            if (element.isJsonPrimitive()) {
+            if (element.isJsonObject() && setting.get() instanceof Keybind keybind) {
+                JsonObject kbObj = element.getAsJsonObject();
+                boolean isKey = kbObj.has("isKey") && kbObj.get("isKey").getAsBoolean();
+                int value = kbObj.has("value") ? kbObj.get("value").getAsInt() : -1;
+                keybind.set(isKey, value, 0);
+                result = true;
+            } else if (element.isJsonPrimitive()) {
                 JsonPrimitive primitive = element.getAsJsonPrimitive();
 
                 if (primitive.isBoolean() && setting.get() instanceof Boolean) {
@@ -310,30 +334,21 @@ public class ConfigManager {
                 } else if (primitive.isString()) {
                     String strVal = primitive.getAsString();
 
-                    // Keybind Support
                     if (setting.get() instanceof Keybind) {
                         result = setting.parse(strVal);
-                    }
-                    // Block Picker
-                    else if (setting.get() instanceof Block) {
+                    } else if (setting.get() instanceof Block) {
                         Block block = Registries.BLOCK.get(Identifier.of(strVal));
                         setting.set(block);
                         result = true;
-                    }
-                    // Item Picker
-                    else if (setting.get() instanceof Item) {
+                    } else if (setting.get() instanceof Item) {
                         Item item = Registries.ITEM.get(Identifier.of(strVal));
                         setting.set(item);
                         result = true;
-                    }
-                    // Entity Type Picker
-                    else if (setting.get() instanceof EntityType) {
+                    } else if (setting.get() instanceof EntityType) {
                         EntityType<?> entityType = Registries.ENTITY_TYPE.get(Identifier.of(strVal));
                         setting.set(entityType);
                         result = true;
-                    }
-                    // Enum Selector
-                    else if (setting.get() instanceof Enum) {
+                    } else if (setting.get() instanceof Enum) {
                         for (Object enumConstant : setting.get().getClass().getEnumConstants()) {
                             if (((Enum<?>) enumConstant).name().equalsIgnoreCase(strVal)) {
                                 setting.set(enumConstant);
@@ -346,7 +361,6 @@ public class ConfigManager {
                     }
                 }
             } else if (element.isJsonObject() && (setting.get() instanceof SettingColor || setting.get() instanceof Color)) {
-                // Color Object Parsing
                 JsonObject cObj = element.getAsJsonObject();
                 int r = cObj.has("r") ? cObj.get("r").getAsInt() : 255;
                 int g = cObj.has("g") ? cObj.get("g").getAsInt() : 255;
@@ -360,12 +374,13 @@ public class ConfigManager {
                     color.set(r, g, b, a);
                     result = true;
                 }
-            } else if (element.isJsonArray() && setting.get() instanceof Collection) {
-                // Collection / List Selectors Parsing (Blocks, Items, Entities, Strings)
+            } else if (element.isJsonArray() && setting.get() != null && setting.get() instanceof Collection) {
                 JsonArray array = element.getAsJsonArray();
                 List<String> strList = new ArrayList<>();
                 for (JsonElement item : array) {
-                    strList.add(item.getAsString());
+                    if (!item.isJsonNull()) {
+                        strList.add(item.getAsString());
+                    }
                 }
                 result = setting.parse(String.join(",", strList));
             } else {
@@ -385,7 +400,7 @@ public class ConfigManager {
 
     private static void createAutoBackup(File targetFile) {
         try {
-            if (!BACKUP_DIR.exists()) BACKUP_DIR.mkdirs();
+            if (!BACKUP_DIR.exists() && !BACKUP_DIR.mkdirs()) return;
             String timestamp = LocalDateTime.now().format(FILE_DATE_FORMATTER);
             File backupFile = new File(BACKUP_DIR, "backup-" + timestamp + "-" + targetFile.getName());
             Files.copy(targetFile.toPath(), backupFile.toPath(), StandardCopyOption.REPLACE_EXISTING);

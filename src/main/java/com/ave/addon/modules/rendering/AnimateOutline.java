@@ -1,4 +1,4 @@
-package com.ave.addon.modules;
+package com.ave.addon.modules.rendering;
 
 import meteordevelopment.meteorclient.events.render.Render3DEvent;
 import meteordevelopment.meteorclient.events.world.TickEvent;
@@ -17,6 +17,9 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.shape.VoxelShape;
+
+import java.util.ArrayList;
+import java.util.List;
 
 @SuppressWarnings({"unused", "SpellCheckingInspection"})
 public class AnimateOutline extends Module {
@@ -63,7 +66,7 @@ public class AnimateOutline extends Module {
 
     public final Setting<Boolean> disableInFreecam = sgGeneral.add(new BoolSetting.Builder()
         .name("disable-in-freecam")
-        .description("Completely disables Animate Outline rendering while Freecam is active.")
+        .description("Completely disables Animate Outline rendering while Vanilla Freecam is active.")
         .defaultValue(true)
         .build()
     );
@@ -88,15 +91,13 @@ public class AnimateOutline extends Module {
         .build()
     );
 
-    // Render Interpolation State
-    private Vec3d currentMin = null;
-    private Vec3d currentMax = null;
-    private Vec3d targetMin = null;
-    private Vec3d targetMax = null;
+    // Multi-Box Interpolation State
+    private List<Box> currentBoxes = new ArrayList<>();
+    private List<Box> targetBoxes = new ArrayList<>();
     private float alphaMultiplier = 1.0f;
 
     public AnimateOutline(Category category) {
-        super(category, "animate-outline", "Animates the block selection transition smoothly with Freecam & inside-block protection!");
+        super(category, "animate-outline", "Animates the block selection transition smoothly with multi-box VoxelShape support!");
     }
 
     @Override
@@ -113,15 +114,15 @@ public class AnimateOutline extends Module {
     private void onTick(TickEvent.Pre event) {
         if (mc.player == null || mc.world == null) return;
 
-        // 1. Sembunyikan total jika Freecam (Meteor / FreecamPlus) sedang aktif
+        // 1. Sembunyikan jika Freecam Vanilla Meteor aktif
         if (disableInFreecam.get() && isFreecamActive()) {
-            setTarget(null);
+            setTargetBoxes(null);
             return;
         }
 
-        // 2. Sembunyikan jika kamera tenggelam di dalam blok solid
+        // 2. Sembunyikan jika kamera di dalam blok solid
         if (hideWhenInsideBlock.get() && isCameraInsideBlock()) {
-            setTarget(null);
+            setTargetBoxes(null);
             return;
         }
 
@@ -133,29 +134,33 @@ public class AnimateOutline extends Module {
 
             if (!state.isAir()) {
                 VoxelShape shape = state.getOutlineShape(mc.world, pos);
-                Box box = shape.isEmpty() ? new Box(pos) : shape.getBoundingBox().offset(pos);
-                setTarget(box);
+                if (!shape.isEmpty()) {
+                    List<Box> boxes = new ArrayList<>();
+                    shape.forEachBox((minX, minY, minZ, maxX, maxY, maxZ) ->
+                        boxes.add(new Box(minX + pos.getX(), minY + pos.getY(), minZ + pos.getZ(), maxX + pos.getX(), maxY + pos.getY(), maxZ + pos.getZ()))
+                    );
+                    setTargetBoxes(boxes);
+                } else {
+                    setTargetBoxes(List.of(new Box(pos)));
+                }
             } else {
-                setTarget(null);
+                setTargetBoxes(null);
             }
         } else {
-            setTarget(null);
+            setTargetBoxes(null);
         }
     }
 
-    private void setTarget(Box targetBox) {
-        if (targetBox == null) {
-            targetMin = null;
-            targetMax = null;
+    private void setTargetBoxes(List<Box> boxes) {
+        if (boxes == null || boxes.isEmpty()) {
+            this.targetBoxes.clear();
             return;
         }
 
-        this.targetMin = new Vec3d(targetBox.minX, targetBox.minY, targetBox.minZ);
-        this.targetMax = new Vec3d(targetBox.maxX, targetBox.maxY, targetBox.maxZ);
+        this.targetBoxes = new ArrayList<>(boxes);
 
-        if (currentMin == null || currentMax == null) {
-            currentMin = targetMin;
-            currentMax = targetMax;
+        if (this.currentBoxes.isEmpty()) {
+            this.currentBoxes = new ArrayList<>(targetBoxes);
         }
     }
 
@@ -165,11 +170,12 @@ public class AnimateOutline extends Module {
         if (hideWhenInsideBlock.get() && isCameraInsideBlock()) return;
 
         // Fade Out Smooth Transition
-        if (targetMin == null || targetMax == null) {
+        if (targetBoxes.isEmpty()) {
             if (fadeOutIdle.get() && alphaMultiplier > 0.0f) {
                 alphaMultiplier = Math.max(0.0f, alphaMultiplier - (float) (animSpeed.get() * 0.1));
             } else {
                 alphaMultiplier = 0.0f;
+                currentBoxes.clear();
                 return;
             }
         } else {
@@ -178,47 +184,61 @@ public class AnimateOutline extends Module {
             }
         }
 
-        if (currentMin == null || currentMax == null) return;
+        if (currentBoxes.isEmpty()) return;
 
-        // Posisi Interpolasi Animasi (Smooth Lerp)
         double factor = animSpeed.get();
-        if (targetMin != null && targetMax != null) {
-            currentMin = interpolateVec(currentMin, targetMin, factor);
-            currentMax = interpolateVec(currentMax, targetMax, factor);
+
+        // 1. Tambahkan Box jika target memiliki lebih banyak sub-box (seperti Stairs/Fence)
+        while (currentBoxes.size() < targetBoxes.size()) {
+            currentBoxes.add(targetBoxes.get(currentBoxes.size()));
         }
 
-        Box renderBox = new Box(currentMin.x, currentMin.y, currentMin.z, currentMax.x, currentMax.y, currentMax.z);
+        // 2. Safe Lerp Interpolation
+        for (int i = 0; i < currentBoxes.size(); i++) {
+            Box target;
+            if (i < targetBoxes.size()) {
+                target = targetBoxes.get(i);
+            } else if (!targetBoxes.isEmpty()) {
+                target = targetBoxes.get(targetBoxes.size() - 1);
+            } else {
+                break;
+            }
 
-        // Aplikasi Alpha Multiplier ke Side & Line Colors
+            Box current = currentBoxes.get(i);
+            currentBoxes.set(i, interpolateBox(current, target, factor));
+        }
+
+        // 3. Bersihkan sisa sub-box jika target sudah mengecil/kosong
+        if (!targetBoxes.isEmpty() && currentBoxes.size() > targetBoxes.size()) {
+            currentBoxes.subList(targetBoxes.size(), currentBoxes.size()).clear();
+        }
+
+        // Render Side & Line Colors dengan Alpha Multiplier
         SettingColor side = new SettingColor(sideColor.get().r, sideColor.get().g, sideColor.get().b, (int) (sideColor.get().a * alphaMultiplier));
         SettingColor line = new SettingColor(lineColor.get().r, lineColor.get().g, lineColor.get().b, (int) (lineColor.get().a * alphaMultiplier));
 
-        event.renderer.box(renderBox, side, line, shapeMode.get(), 0);
+        for (Box box : currentBoxes) {
+            event.renderer.box(box, side, line, shapeMode.get(), 0);
+        }
     }
 
-    private Vec3d interpolateVec(Vec3d from, Vec3d to, double speed) {
-        return new Vec3d(
-            from.x + (to.x - from.x) * speed,
-            from.y + (to.y - from.y) * speed,
-            from.z + (to.z - from.z) * speed
+    private Box interpolateBox(Box from, Box to, double speed) {
+        return new Box(
+            from.minX + (to.minX - from.minX) * speed,
+            from.minY + (to.minY - from.minY) * speed,
+            from.minZ + (to.minZ - from.minZ) * speed,
+            from.maxX + (to.maxX - from.maxX) * speed,
+            from.maxY + (to.maxY - from.maxY) * speed,
+            from.maxZ + (to.maxZ - from.maxZ) * speed
         );
     }
-    
-    /**
-     * Pengecekan apakah modul Freecam Bawaan Meteor Client sedang aktif.
-     * (FreecamPlus milik AVE Addon dikecualikan agar Animate Outline tetap muncul).
-     */
+
     private boolean isFreecamActive() {
         if (Modules.get() == null) return false;
-
-        // Hanya mengecek Freecam Bawaan Meteor Client
         Freecam meteorFreecam = Modules.get().get(Freecam.class);
         return meteorFreecam != null && meteorFreecam.isActive();
     }
 
-    /**
-     * Pengecekan akurat apakah kamera / mata aktif pemain sedang tenggelam di dalam Hitbox VoxelShape blok solid.
-     */
     private boolean isCameraInsideBlock() {
         if (mc.gameRenderer == null || mc.world == null) return false;
 
@@ -235,10 +255,8 @@ public class AnimateOutline extends Module {
     }
 
     private void resetState() {
-        currentMin = null;
-        currentMax = null;
-        targetMin = null;
-        targetMax = null;
+        currentBoxes.clear();
+        targetBoxes.clear();
         alphaMultiplier = 0.0f;
     }
 }

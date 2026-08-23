@@ -1,4 +1,4 @@
-package com.ave.addon.modules;
+package com.ave.addon.modules.camera;
 
 import meteordevelopment.meteorclient.events.game.GameJoinedEvent;
 import meteordevelopment.meteorclient.events.packets.PacketEvent;

@@ -1,7 +1,6 @@
 package com.ave.addon.mixins;
 
-import com.ave.addon.mixins.KeyBindingAccessor;
-import com.ave.addon.modules.KeyResolutionOverrideModule;
+import com.ave.addon.modules.deprecated.KeyResolutionOverride;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.meteorclient.utils.player.ChatUtils;
 import net.minecraft.client.option.KeyBinding;
@@ -17,7 +16,7 @@ public abstract class KeyBindingMixin {
     private void onGetBoundKeyTranslationKey(CallbackInfoReturnable<String> cir) {
         if (Modules.get() == null) return;
 
-        KeyResolutionOverrideModule module = Modules.get().get(KeyResolutionOverrideModule.class);
+        KeyResolutionOverride module = Modules.get().get(KeyResolutionOverride.class);
         if (module != null && module.isActive()) {
 
             // Panggil via Accessor agar TIDAK memicu method getBoundKeyTranslationKey() lagi

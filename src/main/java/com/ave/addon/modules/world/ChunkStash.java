@@ -1,4 +1,4 @@
-package com.ave.addon.modules;
+package com.ave.addon.modules.world;
 
 import it.unimi.dsi.fastutil.objects.Reference2IntOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
@@ -36,7 +36,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 @SuppressWarnings({"unused", "SpellCheckingInspection"})
-public class ChunkStashModule extends Module {
+public class ChunkStash extends Module {
     private final SettingGroup sgGeneral = settings.getDefaultGroup();
     private final SettingGroup sgPerformance = settings.createGroup("Performance & Threading");
     private final SettingGroup sgUtility = settings.createGroup("Utility & Alerts");
@@ -103,26 +103,109 @@ public class ChunkStashModule extends Module {
         .build()
     );
 
-    // --- GENERAL SETTINGS ---
+    // --- PER-DIMENSION Y HEIGHT TOGGLE ---
+    private final Setting<Boolean> manualYThreeDim = sgGeneral.add(new BoolSetting.Builder()
+        .name("manual-y-for-three-dimension")
+        .description("Enables separate Y height limits for Overworld, Nether, and The End.")
+        .defaultValue(false)
+        .build()
+    );
+
+    // --- GENERAL Y SETTINGS (Hidden when manualYThreeDim is active) ---
     private final Setting<Integer> minY = sgGeneral.add(new IntSetting.Builder()
         .name("min-y")
-        .description("Minimum Y height (bottom level) to scan for blocks. Blocks below this Y level will be ignored.")
+        .description("Default minimum Y height (bottom level) to scan for blocks. Blocks below this Y level will be ignored.")
         .defaultValue(-64)
         .min(-64)
         .max(319)
         .sliderMin(-64)
         .sliderMax(319)
+        .visible(() -> !manualYThreeDim.get())
         .build()
     );
 
     private final Setting<Integer> maxY = sgGeneral.add(new IntSetting.Builder()
         .name("max-y")
-        .description("Maximum Y height (top level) to scan for blocks. Blocks above this Y level will be ignored.")
+        .description("Default maximum Y height (top level) to scan for blocks. Blocks above this Y level will be ignored.")
         .defaultValue(319)
         .min(-64)
         .max(319)
         .sliderMin(-64)
         .sliderMax(319)
+        .visible(() -> !manualYThreeDim.get())
+        .build()
+    );
+
+    // --- PER-DIMENSION Y HEIGHT SETTINGS ---
+    private final Setting<Integer> overworldMinY = sgGeneral.add(new IntSetting.Builder()
+        .name("overworld-min-y")
+        .description("Minimum Y height for Overworld scans.")
+        .defaultValue(-64)
+        .min(-64)
+        .max(319)
+        .sliderMin(-64)
+        .sliderMax(319)
+        .visible(manualYThreeDim::get)
+        .build()
+    );
+
+    private final Setting<Integer> overworldMaxY = sgGeneral.add(new IntSetting.Builder()
+        .name("overworld-max-y")
+        .description("Maximum Y height for Overworld scans.")
+        .defaultValue(319)
+        .min(-64)
+        .max(319)
+        .sliderMin(-64)
+        .sliderMax(319)
+        .visible(manualYThreeDim::get)
+        .build()
+    );
+
+    private final Setting<Integer> netherMinY = sgGeneral.add(new IntSetting.Builder()
+        .name("nether-min-y")
+        .description("Minimum Y height for Nether scans.")
+        .defaultValue(0)
+        .min(0)
+        .max(255)
+        .sliderMin(0)
+        .sliderMax(255)
+        .visible(manualYThreeDim::get)
+        .build()
+    );
+
+    private final Setting<Integer> netherMaxY = sgGeneral.add(new IntSetting.Builder()
+        .name("nether-max-y")
+        .description("Maximum Y height for Nether scans.")
+        .defaultValue(127)
+        .min(0)
+        .max(255)
+        .sliderMin(0)
+        .sliderMax(255)
+        .visible(manualYThreeDim::get)
+        .build()
+    );
+
+    private final Setting<Integer> endMinY = sgGeneral.add(new IntSetting.Builder()
+        .name("the-end-min-y")
+        .description("Minimum Y height for The End scans.")
+        .defaultValue(0)
+        .min(0)
+        .max(255)
+        .sliderMin(0)
+        .sliderMax(255)
+        .visible(manualYThreeDim::get)
+        .build()
+    );
+
+    private final Setting<Integer> endMaxY = sgGeneral.add(new IntSetting.Builder()
+        .name("the-end-max-y")
+        .description("Maximum Y height for The End scans.")
+        .defaultValue(255)
+        .min(0)
+        .max(255)
+        .sliderMin(0)
+        .sliderMax(255)
+        .visible(manualYThreeDim::get)
         .build()
     );
 
@@ -402,7 +485,7 @@ public class ChunkStashModule extends Module {
     private int timer = 0;
     private int recheckTimer = 0;
 
-    public ChunkStashModule(Category category) {
+    public ChunkStash(Category category) {
         super(category, "chunk-stash", "Helps you identify chunks containing bases or stashes!");
     }
 
@@ -515,25 +598,48 @@ public class ChunkStashModule extends Module {
         }
     }
 
+    private int getTargetMinY() {
+        if (mc.world == null) return minY.get();
+
+        if (manualYThreeDim.get()) {
+            if (mc.world.getRegistryKey() == World.OVERWORLD) return overworldMinY.get();
+            if (mc.world.getRegistryKey() == World.NETHER) return netherMinY.get();
+            if (mc.world.getRegistryKey() == World.END) return endMinY.get();
+        }
+
+        return minY.get();
+    }
+
+    private int getTargetMaxY() {
+        if (mc.world == null) return maxY.get();
+
+        if (manualYThreeDim.get()) {
+            if (mc.world.getRegistryKey() == World.OVERWORLD) return overworldMaxY.get();
+            if (mc.world.getRegistryKey() == World.NETHER) return netherMaxY.get();
+            if (mc.world.getRegistryKey() == World.END) return endMaxY.get();
+        }
+
+        return maxY.get();
+    }
+
     private void processChunkScan(WorldChunk chunk, ChunkPos cPos, Set<Block> activeFinderSet, Set<Block> storageSet) {
         if (mc.world == null) return;
 
         int currentScore = 0;
         boolean portalFoundInChunk = false;
 
-        // FIXED 1.21.11 Y Bounds: Mengambil batas Y aktual sesuai dimensi world saat ini
         int worldMinY = mc.world.getBottomY();
         int worldMaxY = mc.world.getTopYInclusive();
 
-        // Auto-swap agar lowerY selalu <= upperY (mencegah error jika min-y > max-y di GUI)
-        int userMinY = Math.min(minY.get(), maxY.get());
-        int userMaxY = Math.max(minY.get(), maxY.get());
+        int configMinY = getTargetMinY();
+        int configMaxY = getTargetMaxY();
 
-        // Clamp nilai ke rentang Y valid dunia Minecraft
+        int userMinY = Math.min(configMinY, configMaxY);
+        int userMaxY = Math.max(configMinY, configMaxY);
+
         int lowerY = Math.max(userMinY, worldMinY);
         int upperY = Math.min(userMaxY, worldMaxY);
 
-        // Jika rentang Y di luar batas dunia, lewati pindaian
         if (lowerY > upperY) return;
 
         // 1. STORAGE SCORE SCANNING
@@ -660,12 +766,10 @@ public class ChunkStashModule extends Module {
         Color fillColor = new Color(baseColor.r, baseColor.g, baseColor.b, alpha);
         Color lineColor = new Color(baseColor.r, baseColor.g, baseColor.b, baseColor.a);
 
-        // Abaikan batasan render distance server untuk stash yang sudah valid!
         for (Map.Entry<ChunkPos, Integer> entry : chunkScores.entrySet()) {
             ChunkPos pos = entry.getKey();
             int score = entry.getValue();
 
-            // Hanya render chunk yang sudah menjadi Stash Sah
             if (score < chunkFinderScore.get()) continue;
 
             double minX = pos.getStartX();
@@ -673,7 +777,6 @@ public class ChunkStashModule extends Module {
             double maxX = pos.getEndX() + 1;
             double maxZ = pos.getEndZ() + 1;
 
-            // Jika chunk di-unload oleh server, gunakan Y manual agar tidak crash saat mengambil Heightmap surface
             boolean isLoaded = mc.world.getChunkManager().isChunkLoaded(pos.x, pos.z);
             double targetY = (detectTopSurface.get() && isLoaded)
                 ? mc.world.getTopY(Heightmap.Type.WORLD_SURFACE, pos.getCenterX(), pos.getCenterZ())
@@ -694,7 +797,6 @@ public class ChunkStashModule extends Module {
     private void onRender2D(Render2DEvent event) {
         if (mc.world == null || mc.player == null || chunkScores.isEmpty()) return;
 
-        // Ambil nilai radius chunk dinamis dari konfigurasi GUI
         int radiusChunks = tracerRadius.get();
         double maxTracerDistSq = (radiusChunks * 16.0) * (radiusChunks * 16.0);
 
@@ -705,7 +807,6 @@ public class ChunkStashModule extends Module {
 
                 if (score <= 0) continue;
 
-                // Cek jarak pemain ke chunk berdasarkan setting radius
                 if (pos.getStartPos().getSquaredDistance(mc.player.getBlockPos()) > maxTracerDistSq) continue;
 
                 boolean isLoaded = mc.world.getChunkManager().isChunkLoaded(pos.x, pos.z);
@@ -739,7 +840,7 @@ public class ChunkStashModule extends Module {
             }
         }
 
-        // --- TRACER PANAH (RADIUS DARI CONFIGURATION) ---
+        // --- TRACER ARROWS ---
         if (chunkTracer.get()) {
             float screenCenterX = mc.getWindow().getScaledWidth() / 2.0f;
             float screenCenterY = mc.getWindow().getScaledHeight() / 2.0f;
@@ -758,13 +859,11 @@ public class ChunkStashModule extends Module {
 
                 if (score <= 0) continue;
 
-                // Batasi tracer berdasarkan jarak konfigurasi
                 if (pos.getStartPos().getSquaredDistance(mc.player.getBlockPos()) > maxTracerDistSq) continue;
 
                 double diffX = pos.getCenterX() - mc.player.getX();
                 double diffZ = pos.getCenterZ() - mc.player.getZ();
 
-                // Hitung arah panah
                 double targetYaw = Math.toDegrees(Math.atan2(diffZ, diffX)) - 90.0;
                 double deltaYaw = MathHelper.wrapDegrees(targetYaw - mc.player.getYaw());
                 double angleRad = Math.toRadians(deltaYaw - 90.0);
@@ -787,7 +886,6 @@ public class ChunkStashModule extends Module {
         float tipY = centerY + dirY * radius;
         float size = 7.0f;
 
-        // Perpendicular vector (-dirY, dirX)
         float perpX = -dirY;
 
         float leftX = tipX - dirX * size + perpX * (size * 0.5f);

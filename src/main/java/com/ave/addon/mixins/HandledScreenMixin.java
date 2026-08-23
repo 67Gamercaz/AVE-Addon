@@ -1,6 +1,6 @@
 package com.ave.addon.mixins;
 
-import com.ave.addon.modules.ScreenTweaks;
+import com.ave.addon.modules.camera.ScreenTweaks;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import net.minecraft.client.gui.screen.ingame.HandledScreen;
 import net.minecraft.client.gui.screen.ingame.InventoryScreen;

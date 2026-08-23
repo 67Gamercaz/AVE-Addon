@@ -1,4 +1,4 @@
-package com.ave.addon.modules;
+package com.ave.addon.modules.automation;
 
 import meteordevelopment.meteorclient.events.world.TickEvent;
 import meteordevelopment.meteorclient.settings.*;
@@ -17,7 +17,7 @@ import net.minecraft.screen.slot.SlotActionType;
 import java.util.Random;
 
 @SuppressWarnings({"unused", "SpellCheckingInspection"})
-public class AutoCraftBoneMealModule extends Module {
+public class AutoCraftBoneMeal extends Module {
     public enum Mode {
         BONE_TO_BONEMEAL("Bone -> Bone Meal"),
         BONEBLOCK_TO_BONEMEAL("Bone Block -> Bone Meal"),
@@ -79,13 +79,13 @@ public class AutoCraftBoneMealModule extends Module {
     private int guiCooldownTicks = 0;
     private boolean wasInInventoryScreen = false;
 
-    public AutoCraftBoneMealModule(Category category) {
+    public AutoCraftBoneMeal(Category category) {
         super(category, "auto-craft-bone-meal", "Automatically crafts Bone or Bone Blocks into Bone Meal dynamically.");
     }
 
     @Override
     public void onActivate() {
-        AutoCraftBoneBlockModule boneBlockModule = Modules.get().get(AutoCraftBoneBlockModule.class);
+        AutoCraftBoneBlock boneBlockModule = Modules.get().get(AutoCraftBoneBlock.class);
         if (boneBlockModule != null && boneBlockModule.isActive()) {
             warning("Cannot enable AutoCraftBoneMeal while AutoCraftBoneBlock is active!");
             toggle();

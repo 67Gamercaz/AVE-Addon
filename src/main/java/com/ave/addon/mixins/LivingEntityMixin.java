@@ -1,7 +1,7 @@
 package com.ave.addon.mixins;
 
-import com.ave.addon.modules.FreecamPlus;
-import com.ave.addon.modules.HandViewPlusModule;
+import com.ave.addon.modules.camera.FreecamPlus;
+import com.ave.addon.modules.movement.HandSpeed;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.LivingEntity;
@@ -33,8 +33,8 @@ public abstract class LivingEntityMixin {
      */
     @Inject(method = "getHandSwingDuration", at = @At("HEAD"), cancellable = true)
     private void onGetHandSwingDuration(CallbackInfoReturnable<Integer> info) {
-        if (Modules.get().isActive(HandViewPlusModule.class)) {
-            HandViewPlusModule module = Modules.get().get(HandViewPlusModule.class);
+        if (Modules.get().isActive(HandSpeed.class)) {
+            HandSpeed module = Modules.get().get(HandSpeed.class);
             if (module != null) {
                 info.setReturnValue(module.getSwingDuration());
             }

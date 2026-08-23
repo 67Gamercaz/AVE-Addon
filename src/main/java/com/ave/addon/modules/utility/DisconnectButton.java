@@ -1,4 +1,4 @@
-package com.ave.addon.modules;
+package com.ave.addon.modules.utility;
 
 import meteordevelopment.meteorclient.settings.BoolSetting;
 import meteordevelopment.meteorclient.settings.EnumSetting;

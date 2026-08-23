@@ -1,6 +1,6 @@
 package com.ave.addon.mixins;
 
-import com.ave.addon.modules.ModifiedScoreboard;
+import com.ave.addon.modules.hud.ModifiedScoreboard;
 import com.ave.addon.utils.PlaceholderResolver;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import net.minecraft.client.gui.DrawContext;

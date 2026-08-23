@@ -1,6 +1,6 @@
 package com.ave.addon.mixins;
 
-import com.ave.addon.modules.AnimateOutline;
+import com.ave.addon.modules.rendering.AnimateOutline;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import net.minecraft.client.render.WorldRenderer;
 import org.spongepowered.asm.mixin.Mixin;

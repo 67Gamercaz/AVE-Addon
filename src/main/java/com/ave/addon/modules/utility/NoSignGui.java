@@ -1,4 +1,4 @@
-package com.ave.addon.modules;
+package com.ave.addon.modules.utility;
 
 import meteordevelopment.meteorclient.gui.GuiTheme;
 import meteordevelopment.meteorclient.gui.widgets.WWidget;
@@ -17,7 +17,7 @@ import java.io.IOException;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
-public class NoSignGuiModule extends Module {
+public class NoSignGui extends Module {
     private final SettingGroup sgGeneral = settings.getDefaultGroup();
     private final SettingGroup sgDebug = settings.createGroup("Debug NBT");
 
@@ -43,7 +43,7 @@ public class NoSignGuiModule extends Module {
         .build()
     );
 
-    public NoSignGuiModule(Category category) {
+    public NoSignGui(Category category) {
         super(category, "no-sign-gui", "Prevents sign editing GUIs from opening while optionally logging sign content and NBT data.");
     }
 

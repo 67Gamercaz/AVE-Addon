@@ -1,4 +1,4 @@
-package com.ave.addon.modules;
+package com.ave.addon.modules.automation;
 
 import meteordevelopment.meteorclient.events.world.TickEvent;
 import meteordevelopment.meteorclient.settings.*;
@@ -23,7 +23,7 @@ import net.minecraft.util.math.Vec3d;
 import java.util.Random;
 
 @SuppressWarnings({"unused", "SpellCheckingInspection"})
-public class AutoCraftBoneBlockModule extends Module {
+public class AutoCraftBoneBlock extends Module {
     private final SettingGroup sgGeneral = settings.getDefaultGroup();
 
     private final Setting<Boolean> delayRandom = sgGeneral.add(new BoolSetting.Builder()
@@ -69,13 +69,13 @@ public class AutoCraftBoneBlockModule extends Module {
     private boolean isInteracting = false;
     private boolean wasInCraftingScreen = false;
 
-    public AutoCraftBoneBlockModule(Category category) {
+    public AutoCraftBoneBlock(Category category) {
         super(category, "auto-craft-bone-block", "Automatically crafts Bone Blocks from Bone Meal using Crafting Tables.");
     }
 
     @Override
     public void onActivate() {
-        AutoCraftBoneMealModule boneMealModule = Modules.get().get(AutoCraftBoneMealModule.class);
+        AutoCraftBoneMeal boneMealModule = Modules.get().get(AutoCraftBoneMeal.class);
         if (boneMealModule != null && boneMealModule.isActive()) {
             warning("Cannot enable AutoCraftBoneBlock while AutoCraftBoneMeal is active!");
             toggle();

@@ -23,7 +23,9 @@
     "HandledScreenMixin",
     "ScreenAccessor",
     "GameRendererMixin",
-    "WorldRendererMixin"
+    "WorldRendererMixin",
+    "ItemStackMixin",
+    "KeyboardInputMixin"
   ],
   "injectors": {
     "defaultRequire": 1

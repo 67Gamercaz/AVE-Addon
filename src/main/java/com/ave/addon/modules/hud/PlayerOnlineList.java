@@ -1,4 +1,4 @@
-package com.ave.addon.modules;
+package com.ave.addon.modules.hud;
 
 import meteordevelopment.meteorclient.events.render.Render2DEvent;
 import meteordevelopment.meteorclient.renderer.Renderer2D;
@@ -76,6 +76,25 @@ public class PlayerOnlineList extends Module {
             .defaultValue(14)
             .range(8, 24)
             .sliderRange(8, 24)
+            .build()
+    );
+
+    private final Setting<Double> cornerRadius = sgVisual.add(
+        new DoubleSetting.Builder()
+            .name("corner-radius")
+            .description("Roundness radius of HUD panel corners.")
+            .defaultValue(6.0)
+            .sliderMin(0.0)
+            .sliderMax(16.0)
+            .decimalPlaces(1)
+            .build()
+    );
+
+    private final Setting<Boolean> hideOnF1 = sgVisual.add(
+        new BoolSetting.Builder()
+            .name("hide-on-f1")
+            .description("Automatically hides the HUD when the game UI is hidden (F1 mode).")
+            .defaultValue(true)
             .build()
     );
 
@@ -250,9 +269,27 @@ public class PlayerOnlineList extends Module {
         context.drawDeferredElements();
     }
 
+    private void drawRoundedQuad(float x, float y, float w, float h, float r, Color color) {
+        if (r <= 0) {
+            Renderer2D.COLOR.quad(x, y, w, h, color);
+            return;
+        }
+
+        // Badan utama
+        Renderer2D.COLOR.quad(x + r, y, w - (r * 2), h, color);
+        // Sayap kiri & kanan
+        Renderer2D.COLOR.quad(x, y + r, r, h - (r * 2), color);
+        Renderer2D.COLOR.quad(x + w - r, y + r, r, h - (r * 2), color);
+    }
+
     @EventHandler
     private void onRender2D(Render2DEvent event) {
         if (mc.player == null || mc.getNetworkHandler() == null) return;
+
+        // Check F1 mode hide condition
+        if (hideOnF1.get() && mc.options.hudHidden) {
+            return;
+        }
 
         float delta = (float) event.frameTime;
         List<String> online = getOnlineTargets();
@@ -261,6 +298,7 @@ public class PlayerOnlineList extends Module {
         float x = xPos.get().floatValue();
         float y = yPos.get().floatValue();
         float s = scale.get().floatValue();
+        float r = cornerRadius.get().floatValue() * s;
 
         float entryHeight = (compactMode.get() ? ENTRY_HEIGHT * 0.75F : ENTRY_HEIGHT) * s;
         float headSize = headSizeSetting.get() * s;
@@ -320,28 +358,30 @@ public class PlayerOnlineList extends Module {
         }
 
         // ==========================================
-        // RENDER GUI BACKDROP
+        // RENDER GUI BACKDROP WITH ROUNDED CORNERS
         // ==========================================
 
-        // Drop Shadow
         Renderer2D.COLOR.begin();
-        Renderer2D.COLOR.quad(x + 4, y + 4, width, totalHeight, new Color(0, 0, 0, 45));
 
-        // Main Background
-        Renderer2D.COLOR.quad(x, y, width, totalHeight, bgColor.get());
+        // 1. Drop Shadow (Rounded)
+        drawRoundedQuad(x + 3F, y + 3F, width, totalHeight, r, new Color(0, 0, 0, 50));
 
-        // Header Card Accent Background
-        Renderer2D.COLOR.quad(x, y, width, header, headerBgColor.get());
+        // 2. Main Background Panel (Rounded)
+        drawRoundedQuad(x, y, width, totalHeight, r, bgColor.get());
 
-        // Accent Separator Glow Line
+        // 3. Header Card Accent Background (Top Rounded)
+        if (r > 0) {
+            Renderer2D.COLOR.quad(x + r, y, width - (r * 2), header, headerBgColor.get());
+            Renderer2D.COLOR.quad(x, y + r, r, header - r, headerBgColor.get());
+            Renderer2D.COLOR.quad(x + width - r, y + r, r, header - r, headerBgColor.get());
+        } else {
+            Renderer2D.COLOR.quad(x, y, width, header, headerBgColor.get());
+        }
+
+        // 4. Accent Separator Glow Line
         Color outline = outlineColor.get();
-        Renderer2D.COLOR.quad(x + padding, y + header - 1, width - padding * 2, 1.5F, outline);
+        Renderer2D.COLOR.quad(x + padding, y + header - 1F, width - padding * 2F, 1.5F, outline);
 
-        // Outer Border Frame
-        Renderer2D.COLOR.boxLines(x, y, width, totalHeight, outline);
-
-        // Inner Highlight Frame (Soft Gloss)
-        Renderer2D.COLOR.boxLines(x + 1, y + 1, width - 2, totalHeight - 2, new Color(255, 255, 255, 20));
         Renderer2D.COLOR.render();
 
         // ==========================================
@@ -369,7 +409,6 @@ public class PlayerOnlineList extends Module {
         float listStartY = y + header + (padding / 2F);
         float listHeight = maxHeight;
 
-        // Scale Factor Calculation for Retina/High-DPI Display Safety
         double guiScaleFactor = mc.getWindow().getScaleFactor();
         int scissorX = (int) Math.round(x * guiScaleFactor);
         int scissorY = (int) Math.round((mc.getWindow().getScaledHeight() - (listStartY + listHeight)) * guiScaleFactor);
@@ -419,18 +458,19 @@ public class PlayerOnlineList extends Module {
                     TextRenderer.get().render(name, textStartX, currentY + 2F * s, renderTextColor, true);
                     float nameWidth = (float) TextRenderer.get().getWidth(name) * s;
 
-                    // 3. Draw Badge Tag (If specified as name:label)
+                    // 3. Draw Badge Tag (Rounded Badge)
                     if (label != null) {
                         float badgeX = textStartX + nameWidth + 5F * s;
                         float badgeWidth = (float) TextRenderer.get().getWidth(label) * s + 6F * s;
                         float badgeHeight = 10F * s;
+                        float badgeR = 2.5F * s;
 
                         Color bgBadge = badgeColor.get();
                         Color renderBadgeBg = new Color(bgBadge.r, bgBadge.g, bgBadge.b, (int) (80 * alpha));
                         Color renderBadgeText = new Color(255, 220, 120, (int) (255 * alpha));
 
                         Renderer2D.COLOR.begin();
-                        Renderer2D.COLOR.quad(badgeX, currentY + 2F * s, badgeWidth, badgeHeight, renderBadgeBg);
+                        drawRoundedQuad(badgeX, currentY + 2F * s, badgeWidth, badgeHeight, badgeR, renderBadgeBg);
                         Renderer2D.COLOR.render();
 
                         TextRenderer.get().render(label, badgeX + 3F * s, currentY + 2F * s, renderBadgeText, true);
@@ -456,7 +496,7 @@ public class PlayerOnlineList extends Module {
         // Empty Status Placeholder
         if (!anyVisible && online.isEmpty()) {
             String line1 = "No Targets Online";
-            String line2 = "Monitoring...";
+            String line2 = "Waiting...";
 
             float w1 = (float) TextRenderer.get().getWidth(line1) * s;
             float w2 = (float) TextRenderer.get().getWidth(line2) * s;

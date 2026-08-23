@@ -12,7 +12,7 @@ import net.minecraft.text.Text;
 
 import java.util.Map;
 
-public class ReconnectFakeWorldScreen extends Screen {
+public class ReconnectScreen extends Screen {
 
     private final ServerInfo serverInfo;
     private final ServerAddress serverAddress;
@@ -21,7 +21,7 @@ public class ReconnectFakeWorldScreen extends Screen {
     private final String subtitleTpl;
     private final String actionbarTpl;
 
-    public ReconnectFakeWorldScreen(ServerInfo serverInfo, ServerAddress serverAddress, int delayReconnectTicks, String titleTpl, String subtitleTpl, String actionbarTpl) {
+    public ReconnectScreen(ServerInfo serverInfo, ServerAddress serverAddress, int delayReconnectTicks, String titleTpl, String subtitleTpl, String actionbarTpl) {
         super(Text.of("AVE Reconnect Screen"));
         this.serverInfo = serverInfo;
         this.serverAddress = serverAddress;

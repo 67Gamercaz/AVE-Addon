@@ -1,7 +1,7 @@
 package com.ave.addon.mixins;
 
-import com.ave.addon.gui.ReconnectFakeWorldScreen;
-import com.ave.addon.modules.AntiTrap;
+import com.ave.addon.gui.ReconnectScreen;
+import com.ave.addon.modules.utility.AntiTrapPlus;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.DisconnectedScreen;
 import net.minecraft.client.gui.screen.Screen;
@@ -29,7 +29,7 @@ public abstract class MinecraftClientMixin {
      */
     @Inject(method = "setScreen", at = @At("HEAD"), cancellable = true)
     private void onSetScreen(Screen screen, CallbackInfo ci) {
-        if (screen instanceof DisconnectedScreen && this.currentScreen instanceof ReconnectFakeWorldScreen) {
+        if (screen instanceof DisconnectedScreen && this.currentScreen instanceof ReconnectScreen) {
             ci.cancel();
         }
     }
@@ -42,7 +42,7 @@ public abstract class MinecraftClientMixin {
     private void onDoAttack(CallbackInfoReturnable<Boolean> cir) {
         if (crosshairTarget != null && crosshairTarget.getType() == HitResult.Type.ENTITY) {
             EntityHitResult entityHit = (EntityHitResult) crosshairTarget;
-            if (AntiTrap.shouldHideEntity(entityHit.getEntity())) {
+            if (AntiTrapPlus.shouldHideEntity(entityHit.getEntity())) {
                 cir.setReturnValue(false);
             }
         }
@@ -57,7 +57,7 @@ public abstract class MinecraftClientMixin {
         if (crosshairTarget != null && crosshairTarget.getType() == HitResult.Type.ENTITY) {
             EntityHitResult entityHit = (EntityHitResult) crosshairTarget;
 
-            if (AntiTrap.shouldHideEntity(entityHit.getEntity())) {
+            if (AntiTrapPlus.shouldHideEntity(entityHit.getEntity())) {
                 crosshairTarget = new BlockHitResult(entityHit.getPos(), Direction.UP, BlockPos.ORIGIN, false);
             }
         }

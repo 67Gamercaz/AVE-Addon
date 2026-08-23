@@ -1,4 +1,4 @@
-package com.ave.addon.modules;
+package com.ave.addon.modules.utility;
 
 import com.google.common.collect.Sets;
 import meteordevelopment.meteorclient.events.world.TickEvent;
@@ -14,7 +14,7 @@ import java.util.List;
 import java.util.Set;
 
 @SuppressWarnings({"unused", "SpellCheckingInspection"})
-public class AntiTrap extends Module {
+public class AntiTrapPlus extends Module {
 
     public enum Mode {
         HideAndShow("Hide and Show"),
@@ -53,9 +53,9 @@ public class AntiTrap extends Module {
         .build()
     );
 
-    private static AntiTrap INSTANCE = null;
+    private static AntiTrapPlus INSTANCE = null;
 
-    public AntiTrap(Category category) {
+    public AntiTrapPlus(Category category) {
         super(category, "anti-trap-+", "Locally hides or destroys trap entities to clear your view.");
     }
 

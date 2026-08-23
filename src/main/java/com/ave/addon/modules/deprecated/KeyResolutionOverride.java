@@ -1,8 +1,8 @@
-package com.ave.addon.modules;
+package com.ave.addon.modules.deprecated;
 
 /*
  * ==============================================================================================
- * ⚠️ DEPRECATED / UNUSED MODULE: KeyResolutionOverrideModule
+ * ⚠️ DEPRECATED / UNUSED MODULE: KeyResolutionOverride
  * ==============================================================================================
  * STATUS : Unused & Disabled (Commented out in entrypoint AVEAddon.java)
  * TARGET : Fabric 1.21.11 / Meteor Client 1.21.11
@@ -37,7 +37,7 @@ import java.util.List;
 
 @Deprecated
 @SuppressWarnings({"unused", "SpellCheckingInspection"})
-public class KeyResolutionOverrideModule extends Module {
+public class KeyResolutionOverride extends Module {
     private final SettingGroup sgGeneral = settings.getDefaultGroup();
 
     public enum Mode {
@@ -129,7 +129,7 @@ public class KeyResolutionOverrideModule extends Module {
         .build()
     );
 
-    public KeyResolutionOverrideModule(Category category) {
+    public KeyResolutionOverride(Category category) {
         super(category, "key-resolution-override", "Overrides key resolution and keybind names for spoofing or bypassing checks.");
     }
 

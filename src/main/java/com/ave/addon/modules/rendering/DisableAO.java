@@ -1,11 +1,11 @@
-package com.ave.addon.modules;
+package com.ave.addon.modules.rendering;
 
 import meteordevelopment.meteorclient.settings.*;
 import meteordevelopment.meteorclient.systems.modules.Category;
 import meteordevelopment.meteorclient.systems.modules.Module;
 
 @SuppressWarnings({"unused", "SpellCheckingInspection"})
-public class DisableAOModule extends Module {
+public class DisableAO extends Module {
     private final SettingGroup sgGeneral = settings.getDefaultGroup();
 
     // --- CONFIGURATION SETTINGS ---
@@ -27,7 +27,7 @@ public class DisableAOModule extends Module {
     // Menyimpan state awal sebagai boolean
     private boolean previousAoState = false;
 
-    public DisableAOModule(Category category) {
+    public DisableAO(Category category) {
         super(category, "disable-ao", "Completely disables Ambient Occlusion (Smooth Lighting) for max visibility & performance.");
     }
 

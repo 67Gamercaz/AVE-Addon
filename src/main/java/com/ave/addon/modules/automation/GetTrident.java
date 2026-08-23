@@ -1,4 +1,4 @@
-package com.ave.addon.modules;
+package com.ave.addon.modules.automation;
 
 import meteordevelopment.meteorclient.events.world.TickEvent;
 import meteordevelopment.meteorclient.settings.*;

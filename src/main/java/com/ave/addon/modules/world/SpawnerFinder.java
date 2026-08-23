@@ -1,9 +1,8 @@
-package com.ave.addon.modules;
+package com.ave.addon.modules.world;
 
 import meteordevelopment.meteorclient.events.render.Render2DEvent;
 import meteordevelopment.meteorclient.events.render.Render3DEvent;
 import meteordevelopment.meteorclient.events.world.TickEvent;
-import meteordevelopment.meteorclient.renderer.Renderer3D;
 import meteordevelopment.meteorclient.renderer.ShapeMode;
 import meteordevelopment.meteorclient.renderer.text.TextRenderer;
 import meteordevelopment.meteorclient.settings.*;
@@ -24,7 +23,7 @@ import org.joml.Vector3d;
 import java.util.HashMap;
 import java.util.Map;
 
-public class SpawnerFinderModule extends Module {
+public class SpawnerFinder extends Module {
     private final SettingGroup sgGeneral = settings.getDefaultGroup();
 
     // 1. Slider "Size Text"
@@ -104,7 +103,7 @@ public class SpawnerFinderModule extends Module {
     // Cache koordinat spawner dan nama mob
     private final Map<BlockPos, String> spawners = new HashMap<>();
 
-    public SpawnerFinderModule(Category category) {
+    public SpawnerFinder(Category category) {
         super(category, "spawner-finder", "Highlights nearby mob spawners.");
     }
 

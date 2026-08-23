@@ -40,6 +40,13 @@ dependencies {
     // Meteor
     modImplementation(libs.meteor.client)
     implementation(kotlin("stdlib-jdk8"))
+
+    // Java Audio Video Encoder (JAVE2) - Core & Linux Native Binary
+    implementation("ws.schild:jave-core:3.5.0")
+    include("ws.schild:jave-core:3.5.0")
+
+    implementation("ws.schild:jave-nativebin-linux64:3.5.0")
+    include("ws.schild:jave-nativebin-linux64:3.5.0")
 }
 
 tasks {

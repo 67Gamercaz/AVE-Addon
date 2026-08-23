@@ -1,11 +1,10 @@
-package com.ave.addon.modules;
+package com.ave.addon.modules.movement;
 
 import meteordevelopment.meteorclient.events.world.TickEvent;
 import meteordevelopment.meteorclient.settings.*;
 import meteordevelopment.meteorclient.systems.modules.Category;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.utils.misc.Keybind;
-import meteordevelopment.meteorclient.utils.player.ChatUtils;
 import meteordevelopment.orbit.EventHandler;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.vehicle.BoatEntity;
@@ -16,7 +15,7 @@ import net.minecraft.util.math.Vec3d;
 import org.lwjgl.glfw.GLFW;
 
 @SuppressWarnings({"unused", "SpellCheckingInspection"})
-public class NoClipBoatModule extends Module {
+public class NoClipBoat extends Module {
     private final SettingGroup sgGeneral = settings.getDefaultGroup();
     private final SettingGroup sgSprint = settings.createGroup("Sprint Boost");
 
@@ -75,14 +74,15 @@ public class NoClipBoatModule extends Module {
 
     private BoatEntity lastBoat = null;
 
-    public NoClipBoatModule(Category category) {
-        super(category, "No Clip Boat", "Allows boat to clip through blocks seamlessly in Singleplayer & Multiplayer.");
+    public NoClipBoat(Category category) {
+        super(category, "no-clip-boat", "Allows boat to clip through blocks seamlessly in Singleplayer & Multiplayer.");
     }
 
     @Override
     public void onActivate() {
-        if (mc.player == null) return;
-        ChatUtils.info("§aNoClipBoat activated.");
+        if (mc.isInSingleplayer()) {
+            warning("No Clip Boat does not function properly in Singleplayer mode due to internal server physics. It works best on Multiplayer servers!");
+        }
     }
 
     @EventHandler
@@ -95,10 +95,9 @@ public class NoClipBoatModule extends Module {
             if (vehicle instanceof BoatEntity boat) {
                 lastBoat = boat;
 
-                // Set properti fisik di Client
+                // Terapkan NoClip & Disable Gravity
                 boat.noClip = true;
                 boat.setNoGravity(true);
-                boat.setVelocity(Vec3d.ZERO);
 
                 boolean isSprinting = sprintKey.get().isPressed();
 
@@ -106,60 +105,62 @@ public class NoClipBoatModule extends Module {
                 double totalVertical = verticalSpeed.get() + (isSprinting ? sprintVerticalSpeed.get() : 0.0);
 
                 double rad = Math.toRadians(mc.player.getYaw());
-                double dx = 0;
-                double dy = 0;
-                double dz = 0;
+                double velX = 0;
+                double velY = 0;
+                double velZ = 0;
 
-                // Input Arah Pergerakan
+                // Input Arah Pergerakan Smooth Vector
                 if (mc.options.forwardKey.isPressed()) {
-                    dx -= Math.sin(rad) * totalHorizontal;
-                    dz += Math.cos(rad) * totalHorizontal;
+                    velX -= Math.sin(rad) * totalHorizontal;
+                    velZ += Math.cos(rad) * totalHorizontal;
                 }
                 if (mc.options.backKey.isPressed()) {
-                    dx += Math.sin(rad) * totalHorizontal;
-                    dz -= Math.cos(rad) * totalHorizontal;
+                    velX += Math.sin(rad) * totalHorizontal;
+                    velZ -= Math.cos(rad) * totalHorizontal;
                 }
                 if (mc.options.leftKey.isPressed()) {
-                    dx += Math.cos(rad) * totalHorizontal;
-                    dz += Math.sin(rad) * totalHorizontal;
+                    velX += Math.cos(rad) * totalHorizontal;
+                    velZ += Math.sin(rad) * totalHorizontal;
                 }
                 if (mc.options.rightKey.isPressed()) {
-                    dx -= Math.cos(rad) * totalHorizontal;
-                    dz -= Math.sin(rad) * totalHorizontal;
+                    velX -= Math.cos(rad) * totalHorizontal;
+                    velZ -= Math.sin(rad) * totalHorizontal;
                 }
 
                 if (mc.options.jumpKey.isPressed()) {
-                    dy += totalVertical;
+                    velY += totalVertical;
                 }
                 if (mc.options.sneakKey.isPressed()) {
-                    dy -= totalVertical;
+                    velY -= totalVertical;
                 }
 
-                // Kalkulasi Posisi Baru
-                double newX = boat.getX() + dx;
-                double newY = boat.getY() + dy;
-                double newZ = boat.getZ() + dz;
+                // Kembangkan pergerakan via Velocity (menghilangkan rasa kaku)
+                Vec3d targetVel = new Vec3d(velX, velY, velZ);
+                boat.setVelocity(targetVel);
 
-                // Terapkan posisi ke Client Side
+                // Hitung posisi baru berdasar velocity
+                double newX = boat.getX() + targetVel.x;
+                double newY = boat.getY() + targetVel.y;
+                double newZ = boat.getZ() + targetVel.z;
+
                 boat.setYaw(mc.player.getYaw());
                 boat.setPosition(newX, newY, newZ);
 
-                // --- FIX SINGLEPLAYER NOCLIP ---
+                // FIX PLAYER TERSERET: Paksa update posisi & rotasi player secara presisi di setiap tick
+                mc.player.setPosition(newX, newY + 0.3, newZ);
+
+                // --- SINGLEPLAYER NOCLIP SYNC ---
                 if (mc.isInSingleplayer()) {
                     MinecraftServer server = mc.getServer();
                     if (server != null) {
                         server.execute(() -> {
-                            // Dapatkan ServerWorld yang sesuai dengan dimensi player (Overworld/Nether/End)
                             ServerWorld serverWorld = server.getWorld(mc.world.getRegistryKey());
                             if (serverWorld != null) {
                                 Entity serverEntity = serverWorld.getEntity(boat.getUuid());
                                 if (serverEntity instanceof BoatEntity sBoat) {
-                                    // Matikan gravitasi & matikan kolisi di SERVER side
                                     sBoat.noClip = true;
                                     sBoat.setNoGravity(true);
-                                    sBoat.setVelocity(Vec3d.ZERO);
-
-                                    // Paksa update posisi server ke koordinat tembus blok
+                                    sBoat.setVelocity(targetVel);
                                     sBoat.refreshPositionAndAngles(newX, newY, newZ, mc.player.getYaw(), boat.getPitch());
                                 }
                             }
@@ -167,7 +168,7 @@ public class NoClipBoatModule extends Module {
                     }
                 }
                 // --- MULTIPLAYER NOCLIP VIA PACKET ---
-                else if (mc.getNetworkHandler() != null && (dx != 0 || dy != 0 || dz != 0)) {
+                else if (mc.getNetworkHandler() != null && (velX != 0 || velY != 0 || velZ != 0)) {
                     mc.getNetworkHandler().sendPacket(new VehicleMoveC2SPacket(
                         new Vec3d(newX, newY, newZ),
                         mc.player.getYaw(),
@@ -187,12 +188,10 @@ public class NoClipBoatModule extends Module {
     private void resetBoatPhysics(BoatEntity boat) {
         if (boat == null) return;
 
-        // Reset Client Side
         boat.noClip = false;
         boat.setNoGravity(false);
         boat.setVelocity(Vec3d.ZERO);
 
-        // Reset Server Side jika Singleplayer
         if (mc.isInSingleplayer() && mc.world != null) {
             MinecraftServer server = mc.getServer();
             if (server != null) {

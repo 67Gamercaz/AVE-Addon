@@ -1,4 +1,4 @@
-package com.ave.addon.modules;
+package com.ave.addon.modules.camera;
 
 import meteordevelopment.meteorclient.events.game.GameLeftEvent;
 import meteordevelopment.meteorclient.events.world.TickEvent;

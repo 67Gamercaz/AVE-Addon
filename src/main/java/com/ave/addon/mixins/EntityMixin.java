@@ -1,7 +1,7 @@
 package com.ave.addon.mixins;
 
-import com.ave.addon.modules.AntiTrap;
-import com.ave.addon.modules.FreecamPlus;
+import com.ave.addon.modules.utility.AntiTrapPlus;
+import com.ave.addon.modules.camera.FreecamPlus;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.Entity;
 import org.spongepowered.asm.mixin.Mixin;
@@ -16,7 +16,7 @@ public abstract class EntityMixin {
     @Inject(method = "shouldRender", at = @At("HEAD"), cancellable = true)
     private void onShouldRender(double x, double y, double z, CallbackInfoReturnable<Boolean> cir) {
         Entity entity = (Entity) (Object) this;
-        if (AntiTrap.shouldHideEntity(entity)) {
+        if (AntiTrapPlus.shouldHideEntity(entity)) {
             cir.setReturnValue(false);
         }
     }

@@ -1,11 +1,11 @@
-package com.ave.addon.modules;
+package com.ave.addon.modules.movement;
 
 import meteordevelopment.meteorclient.settings.*;
 import meteordevelopment.meteorclient.systems.modules.Category;
 import meteordevelopment.meteorclient.systems.modules.Module;
 
 @SuppressWarnings({"unused", "SpellCheckingInspection"})
-public class HandViewPlusModule extends Module {
+public class HandSpeed extends Module {
 
     private final SettingGroup sgGeneral = settings.getDefaultGroup();
 
@@ -16,12 +16,12 @@ public class HandViewPlusModule extends Module {
         .min(1)
         .sliderMin(1)
         .sliderMax(100)
-        .max(6767)
+        .max(676767)
         .build()
     );
 
-    public HandViewPlusModule(Category category) {
-        super(category, "hand-view+", "Slow down your hand animation duration smoothly!");
+    public HandSpeed(Category category) {
+        super(category, "hand-speed", "Slow down or speed up your hand swing animation duration smoothly!");
     }
 
     // Getter yang dipanggil oleh LivingEntityMixin

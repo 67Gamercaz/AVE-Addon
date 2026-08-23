@@ -2,7 +2,15 @@ package com.ave.addon;
 
 import com.ave.addon.commands.AveCommand;
 import com.ave.addon.config.ConfigManager;
-import com.ave.addon.modules.*;
+import com.ave.addon.modules.audio.*;
+import com.ave.addon.modules.automation.*;
+import com.ave.addon.modules.camera.*;
+import com.ave.addon.modules.combat.*;
+import com.ave.addon.modules.hud.*;
+import com.ave.addon.modules.movement.*;
+import com.ave.addon.modules.rendering.*;
+import com.ave.addon.modules.utility.*;
+import com.ave.addon.modules.world.*;
 import meteordevelopment.meteorclient.addons.MeteorAddon;
 import meteordevelopment.meteorclient.commands.Commands;
 import meteordevelopment.meteorclient.systems.modules.Category;
@@ -24,26 +32,48 @@ public class AVEAddon extends MeteorAddon {
         Modules modules = Modules.get();
 
         List<Module> moduleList = List.of(
-            //new KeyResolutionOverrideModule(CATEGORY), // this make error!
-            new AntiTrap(CATEGORY),
-            new AutoCraftBoneBlockModule(CATEGORY),
-            new AutoCraftBoneMealModule(CATEGORY),
-            new ChunkStashModule(CATEGORY),
-            new CoordinatesModule(CATEGORY),
-            new DisableAOModule(CATEGORY),
-            new DisconnectButton(CATEGORY),
+            // Deprecated
+            //new KeyResolutionOverride(CATEGORY),
+
+            // Audio
+            new AudioPlayer(CATEGORY),
+
+            // Automation
+            new AutoCraftBoneBlock(CATEGORY),
+            new AutoCraftBoneMeal(CATEGORY),
+            new GetTrident(CATEGORY),
+
+            // Camera
             new FreecamPlus(CATEGORY),
             new FreelookPlus(CATEGORY),
-            new HandViewPlusModule(CATEGORY),
-            new NoClipBoatModule(CATEGORY),
-            new NoSignGuiModule(CATEGORY),
-            new SpawnerFinderModule(CATEGORY),
-            new PlayerOnlineList(CATEGORY),
-            new ModifiedScoreboard(CATEGORY),
             new ScreenTweaks(CATEGORY),
-            new GetTrident(CATEGORY),
-            new Reconnect(CATEGORY),
-            new AnimateOutline(CATEGORY)
+
+            // Combat
+            new TotemWarn(CATEGORY),
+
+            // HUD
+            new Coordinates(CATEGORY),
+            new ModifiedScoreboard(CATEGORY),
+            new PlayerOnlineList(CATEGORY),
+
+            // Movement
+            new HandSpeed(CATEGORY),
+            new NoClipBoat(CATEGORY),
+
+            // Rendering
+            new AnimateOutline(CATEGORY),
+            new DisableAO(CATEGORY),
+            new Glint(CATEGORY),
+
+            // Utility
+            new AntiTrapPlus(CATEGORY),
+            new DisconnectButton(CATEGORY),
+            new NoSignGui(CATEGORY),
+            new ReconnectButton(CATEGORY),
+
+            // World
+            new ChunkStash(CATEGORY),
+            new SpawnerFinder(CATEGORY)
         );
 
         moduleList.forEach(modules::add);

@@ -1,4 +1,4 @@
-package com.ave.addon.modules;
+package com.ave.addon.modules.hud;
 
 import com.ave.addon.utils.PlaceholderResolver;
 import com.google.gson.Gson;
@@ -98,9 +98,6 @@ public class ModifiedScoreboard extends Module {
         }
     }
 
-    // =========================================================
-    // GUI CUSTOM WIDGET (2 TOMBOL DI KIRI BAWAH)
-    // =========================================================
     @Override
     public WWidget getWidget(meteordevelopment.meteorclient.gui.GuiTheme theme) {
         WHorizontalList list = theme.horizontalList();
@@ -114,9 +111,6 @@ public class ModifiedScoreboard extends Module {
         return list;
     }
 
-    /**
-     * Membuat dan membuka file tutorial di .minecraft/AVE_Addon/modifiedscoreboard_tutorial.txt
-     */
     private void openTutorialFile() {
         try {
             File aveDir = new File(mc.runDirectory, "AVE_Addon");
@@ -151,16 +145,18 @@ public class ModifiedScoreboard extends Module {
 
                 - %module:<module_name>%
                   Mengecek status ON/OFF modul Meteor Client.
-                  Contoh: %module:FreecamPlus%, %module:AntiTrap%, %module:KillAura%
+                  Contoh: %module:Freecam+%, %module:AntiTrap%, %module:KillAura%
 
                 [3. CORE PLACEHOLDERS LIST]
-                - Player Stats  : %player%, %health%, %max_health%, %food%, %armor%, %totems%
-                - Inventory     : %free_slots%, %selected_item%, %selected_item_count%, %offhand%
-                - Coordinates   : %x%, %y%, %z%, %yaw%, %pitch%, %facing%
-                - World & Biome : %dimension%, %biome%, %light_level%
-                - Speed & Combat: %speed%, %on_ground%, %fall_distance%, %hurt_time%, %attack_cooldown%, %combat%
-                - Network & System: %fps%, %ping%, %server_ip%, %server_brand%, %online_players%, %session_time%
-                - JVM Memory    : %ram_used%, %ram_total%, %ram_percent%
+                - Player Stats    : %player%, %uuid%, %gamemode%, %level%, %experience%, %experience_percent%
+                - Vital Stats     : %health%, %max_health%, %food%, %armor%, %totems%
+                - Inventory       : %free_slots%, %selected_item%, %selected_item_count%, %hotbar_item%, %offhand%, %offhand_count%
+                - Position & World: %x%, %y%, %z%, %block_x%, %block_y%, %block_z%, %chunk_x%, %chunk_z%, %chunk%, %region%, %facing%
+                - Environment     : %dimension%, %biome%, %light_level%, %world_time%, %weather%, %difficulty%
+                - Movement/Combat : %speed%, %is_sprinting%, %is_sneaking%, %is_using_item%, %using_item%, %combat%
+                - Target & Entity : %target_entity%, %target_distance%, %nearby_players%
+                - Performance     : %fps%, %tps%, %ping%, %server_ip%, %server_brand%, %online_players%, %session_time%
+                - System / RAM    : %ram_used%, %ram_total%, %ram_percent%
 
                 [4. NUMBER FORMATTERS (%placeholder:format%)]
                 Gunakan titik dua di akhir placeholder untuk memformat desimal/angka:
@@ -172,18 +168,18 @@ public class ModifiedScoreboard extends Module {
                 [5. CONDITIONAL LOGIC ENGINE (%if:ekspresi?true_val:false_val%)]
                 Aturan logika otomatis (Operator: ==, !=, <, >, <=, >=):
                 - Warning HP Low  : %if:%health%<10?§c§lDANGER:§aSAFE%
-                - Indicator Modul : Freecam: %if:%module:FreecamPlus%==ON?§a🟢 Active:§c🔴 Off%
+                - Indicator Modul : Freecam: %if:%module:Freecam+%==ON?§a🟢 Active:§c🔴 Off%
                 - Totem Alert     : Totems: %if:%item_count:totem_of_undying%<3?§c§lCRITICAL:§aSAFE%
 
                 [6. CONTOH COMBINATION SCOREBOARD LINES]
                 §c§l=== AVE DASHBOARD ===
-                §fPlayer: §a%player%
-                §fStatus: %if:%health%<10?§c§lDANGER:§aSAFE%
+                §fPlayer: §a%player% §7(%gamemode%)
                 §fHP: §c%health:0.0% §f| Totems: §e%totems%
+                §fTPS / FPS: %if:%tps%<15?§c:§a%%tps% §f| §a%fps%
+                §fCoords: §e%block_x%, %block_y%, %block_z% §7(%chunk%)
+                §fTarget: §c%target_entity% §7(%target_distance%m)
                 §fHolding: §e%selected_item% §7(%selected_item_count%)
-                §fCoords: §e%x:0%, %y:0%, %z:0% §f(§b%facing%§f)
-                §fFreecam: %if:%module:FreecamPlus%==ON?§a🟢:§c🔴%
-                §fFPS / Ping: §a%fps% §f| §e%ping%
+                §fFreecam: %if:%module:Freecam+%==ON?§a🟢:§c🔴%
 
                 ================================================================================
                 """;
@@ -192,7 +188,6 @@ public class ModifiedScoreboard extends Module {
                 writer.write(tutorialContent);
             }
 
-            // Buka file txt secara otomatis (dengan fallback aman untuk AWT Desktop / OS native)
             if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.OPEN)) {
                 Desktop.getDesktop().open(tutorialFile);
                 info("Opened tutorial file: " + tutorialFile.getAbsolutePath());
@@ -223,9 +218,6 @@ public class ModifiedScoreboard extends Module {
         }
     }
 
-    // =========================================================
-    // I/O & DEBOUNCED SAVE SYSTEM (.minecraft/AVE_Addon/Config)
-    // =========================================================
     private File getConfigFile() {
         File configDir = new File(mc.runDirectory, "AVE_Addon/Config");
         if (!configDir.exists()) {
@@ -280,9 +272,6 @@ public class ModifiedScoreboard extends Module {
         }
     }
 
-    /**
-     * Copy server-side active scoreboard title and colored lines into module settings
-     */
     private void fetchExistingScoreboard() {
         if (mc.world == null) {
             warning("You must be in a world/server to fetch the scoreboard!");
@@ -297,11 +286,9 @@ public class ModifiedScoreboard extends Module {
             return;
         }
 
-        // 1. Fetch Colored Header Title
         Text headerComponent = objective.getDisplayName();
         headerText.set(formatTextWithCodes(headerComponent));
 
-        // 2. Fetch Entries & Sorting Fallback
         List<ScoreboardEntry> entries = new ArrayList<>(scoreboard.getScoreboardEntries(objective));
         entries.sort((a, b) -> {
             int scoreCompare = Integer.compare(b.value(), a.value());
@@ -342,9 +329,6 @@ public class ModifiedScoreboard extends Module {
         }
     }
 
-    /**
-     * Convert Text Component ke String ber-simbol § dan &# Hex
-     */
     private String formatTextWithCodes(Text text) {
         if (text == null) return "";
 
