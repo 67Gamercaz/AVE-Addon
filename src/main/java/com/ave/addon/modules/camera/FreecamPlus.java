@@ -44,6 +44,11 @@ public class FreecamPlus extends Module {
     public static boolean isActive = false;
     public static boolean isReturning = false;
 
+    // Tambahkan di dalam kelas FreecamPlus.java:
+    public static boolean isFreecamActive() {
+        return isActive && !isReturning;
+    }
+
     private RegistryKey<World> lastDimension;
 
     // Adaptive Return Acceleration state for fast-moving targets (e.g. Elytra)

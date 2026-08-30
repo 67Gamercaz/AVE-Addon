@@ -111,7 +111,7 @@ public class ChunkStash extends Module {
         .build()
     );
 
-    // --- GENERAL Y SETTINGS (Hidden when manualYThreeDim is active) ---
+    // --- GENERAL Y SETTINGS ---
     private final Setting<Integer> minY = sgGeneral.add(new IntSetting.Builder()
         .name("min-y")
         .description("Default minimum Y height (bottom level) to scan for blocks. Blocks below this Y level will be ignored.")
@@ -348,6 +348,30 @@ public class ChunkStash extends Module {
         .build()
     );
 
+    private final Setting<Integer> limitToastNotification = sgUtility.add(new IntSetting.Builder()
+        .name("limit-toast-notification")
+        .description("Maximum toast notifications allowed per scanning cycle.")
+        .defaultValue(3)
+        .min(1)
+        .max(5)
+        .sliderMin(1)
+        .sliderMax(5)
+        .visible(msgToggle::get)
+        .build()
+    );
+
+    private final Setting<Integer> limitChatNotification = sgUtility.add(new IntSetting.Builder()
+        .name("limit-chat-notification")
+        .description("Maximum chat notifications allowed per scanning cycle.")
+        .defaultValue(10)
+        .min(1)
+        .max(100)
+        .sliderMin(1)
+        .sliderMax(20)
+        .visible(msgToggle::get)
+        .build()
+    );
+
     private final Setting<Boolean> playSound = sgUtility.add(new BoolSetting.Builder()
         .name("play-sound")
         .description("Play an orb pickup sound alert when a stash is detected.")
@@ -450,10 +474,59 @@ public class ChunkStash extends Module {
         .build()
     );
 
-    private final Setting<Boolean> chunkPointDebug = sgUtility.add(new BoolSetting.Builder()
-        .name("chunk-point-debug")
-        .description("Displays debug text showing calculated stash points at the surface center of the chunk.")
+    // --- CHUNK POINT SCORE SETTINGS ---
+    private final Setting<Boolean> chunkPointScore = sgUtility.add(new BoolSetting.Builder()
+        .name("chunk-point-score")
+        .description("Displays debug text showing points for valid stash chunks (Score >= Threshold).")
         .defaultValue(false)
+        .build()
+    );
+
+    private final Setting<Boolean> topSurfaceChunkScore = sgUtility.add(new BoolSetting.Builder()
+        .name("top-surface-for-chunk-score")
+        .description("Displays score text at the top surface level of the chunk.")
+        .defaultValue(true)
+        .visible(chunkPointScore::get)
+        .build()
+    );
+
+    private final Setting<Integer> scoreTextAtY = sgUtility.add(new IntSetting.Builder()
+        .name("chunk-point-score-text-at-y")
+        .description("Custom Y level to display score text when top surface is disabled.")
+        .defaultValue(67)
+        .min(-60)
+        .max(319)
+        .sliderMin(-60)
+        .sliderMax(319)
+        .visible(() -> chunkPointScore.get() && !topSurfaceChunkScore.get())
+        .build()
+    );
+
+    // --- CHUNK POINT UNSCORE SETTINGS ---
+    private final Setting<Boolean> chunkPointUnscore = sgUtility.add(new BoolSetting.Builder()
+        .name("chunk-point-unscore")
+        .description("Displays debug text showing points for unscore chunks (Score < Threshold).")
+        .defaultValue(false)
+        .build()
+    );
+
+    private final Setting<Boolean> topSurfaceChunkUnscore = sgUtility.add(new BoolSetting.Builder()
+        .name("top-surface-for-chunk-unscore")
+        .description("Displays unscore text at the top surface level of the chunk.")
+        .defaultValue(true)
+        .visible(chunkPointUnscore::get)
+        .build()
+    );
+
+    private final Setting<Integer> unscoreTextAtY = sgUtility.add(new IntSetting.Builder()
+        .name("chunk-point-unscore-text-at-y")
+        .description("Custom Y level to display unscore text when top surface is disabled.")
+        .defaultValue(67)
+        .min(-60)
+        .max(319)
+        .sliderMin(-60)
+        .sliderMax(319)
+        .visible(() -> chunkPointUnscore.get() && !topSurfaceChunkUnscore.get())
         .build()
     );
 
@@ -484,6 +557,8 @@ public class ChunkStash extends Module {
     private ExecutorService scanExecutor;
     private int timer = 0;
     private int recheckTimer = 0;
+    private int toastNotificationCount = 0;
+    private int chatNotificationCount = 0;
 
     public ChunkStash(Category category) {
         super(category, "chunk-stash", "Helps you identify chunks containing bases or stashes!");
@@ -500,7 +575,9 @@ public class ChunkStash extends Module {
         timer = 0;
         recheckTimer = 0;
 
-        // Initialize Background Thread Pool (2 Threads)
+        toastNotificationCount = 0;
+        chatNotificationCount = 0;
+
         scanExecutor = Executors.newFixedThreadPool(2);
     }
 
@@ -530,6 +607,8 @@ public class ChunkStash extends Module {
             if (recheckTimer >= checkChunkAgain.get()) {
                 scannedChunks.clear();
                 recheckTimer = 0;
+                toastNotificationCount = 0;
+                chatNotificationCount = 0;
             }
         }
 
@@ -642,7 +721,7 @@ public class ChunkStash extends Module {
 
         if (lowerY > upperY) return;
 
-        // 1. STORAGE SCORE SCANNING
+        // 1. STORAGE SCAN
         int storageCountInChunk = 0;
         for (BlockEntity be : chunk.getBlockEntities().values()) {
             int blockY = be.getPos().getY();
@@ -727,33 +806,42 @@ public class ChunkStash extends Module {
     }
 
     private void sendNotification(ChunkPos pos) {
-        String coordsText = pos.getCenterX() + ", " + pos.getCenterZ();
+        // PAKSA EKSEKUSI DI MAIN CLIENT/RENDER THREAD
+        mc.execute(() -> {
+            String coordsText = pos.getCenterX() + ", " + pos.getCenterZ();
 
-        if (msgMode.get() == MsgMode.Chat || msgMode.get() == MsgMode.All) {
-            info("Found a Stash at Chunk " + pos.x + ", " + pos.z + " (Block: " + coordsText + ")");
-        }
+            boolean canSendChat = chatNotificationCount < limitChatNotification.get();
+            boolean canSendToast = toastNotificationCount < limitToastNotification.get();
 
-        if (msgMode.get() == MsgMode.Toast || msgMode.get() == MsgMode.All) {
-            try {
-                if (mc.getToastManager() != null) {
-                    SystemToast.add(
-                        mc.getToastManager(),
-                        SystemToast.Type.PERIODIC_NOTIFICATION,
-                        Text.literal("§dChunk Stash"),
-                        Text.literal("Found a Stash on Chunk " + pos.x + ", " + pos.z)
-                    );
-                }
-            } catch (Exception ignored) {
+            if ((msgMode.get() == MsgMode.Chat || msgMode.get() == MsgMode.All) && canSendChat) {
+                info("Found a Stash at Chunk " + pos.x + ", " + pos.z + " (Block: " + coordsText + ")");
+                chatNotificationCount++;
             }
-        }
 
-        if (playSound.get() && mc.player != null) {
-            mc.player.playSound(SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP, 1.0f, 1.0f);
-        }
+            if ((msgMode.get() == MsgMode.Toast || msgMode.get() == MsgMode.All) && canSendToast) {
+                try {
+                    if (mc.getToastManager() != null) {
+                        SystemToast toast = SystemToast.create(
+                            mc,
+                            SystemToast.Type.PERIODIC_NOTIFICATION,
+                            Text.literal("§dChunk Stash"),
+                            Text.literal("Found a Stash on Chunk " + pos.x + ", " + pos.z)
+                        );
+                        mc.getToastManager().add(toast);
+                        toastNotificationCount++;
+                    }
+                } catch (Exception ignored) {
+                }
+            }
 
-        if (autoCopyCoords.get()) {
-            mc.keyboard.setClipboard(coordsText);
-        }
+            if (playSound.get() && mc.player != null && (canSendChat || canSendToast)) {
+                mc.player.playSound(SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP, 1.0f, 1.0f);
+            }
+
+            if (autoCopyCoords.get()) {
+                mc.keyboard.setClipboard(coordsText);
+            }
+        });
     }
 
     @EventHandler
@@ -800,43 +888,55 @@ public class ChunkStash extends Module {
         int radiusChunks = tracerRadius.get();
         double maxTracerDistSq = (radiusChunks * 16.0) * (radiusChunks * 16.0);
 
-        if (chunkPointDebug.get()) {
-            for (Map.Entry<ChunkPos, Integer> entry : chunkScores.entrySet()) {
-                ChunkPos pos = entry.getKey();
-                int score = entry.getValue();
+        // --- RENDER SCORE & UNSCORE TEXT DEBUG ---
+        for (Map.Entry<ChunkPos, Integer> entry : chunkScores.entrySet()) {
+            ChunkPos pos = entry.getKey();
+            int score = entry.getValue();
 
-                if (score <= 0) continue;
+            if (score <= 0) continue;
 
-                if (pos.getStartPos().getSquaredDistance(mc.player.getBlockPos()) > maxTracerDistSq) continue;
+            if (pos.getStartPos().getSquaredDistance(mc.player.getBlockPos()) > maxTracerDistSq) continue;
 
-                boolean isLoaded = mc.world.getChunkManager().isChunkLoaded(pos.x, pos.z);
-                if (!isLoaded && score < chunkFinderScore.get()) continue;
+            boolean isScoreChunk = score >= chunkFinderScore.get();
+            boolean isLoaded = mc.world.getChunkManager().isChunkLoaded(pos.x, pos.z);
 
-                double centerX = pos.getCenterX();
-                double centerZ = pos.getCenterZ();
-                double surfaceY = (isLoaded)
+            // Cek status toggle visual untuk Score & Unscore
+            boolean shouldRender = (isScoreChunk && chunkPointScore.get()) || (!isScoreChunk && chunkPointUnscore.get());
+            if (!shouldRender) continue;
+
+            double centerX = pos.getCenterX();
+            double centerZ = pos.getCenterZ();
+
+            // Hitung Ketinggian Y Teks
+            double textY;
+            if (isScoreChunk) {
+                textY = (topSurfaceChunkScore.get() && isLoaded)
                     ? mc.world.getTopY(Heightmap.Type.WORLD_SURFACE, (int) centerX, (int) centerZ) + 1.2
-                    : manualY.get() + 1.2;
+                    : scoreTextAtY.get() + 1.2;
+            } else {
+                textY = (topSurfaceChunkUnscore.get() && isLoaded)
+                    ? mc.world.getTopY(Heightmap.Type.WORLD_SURFACE, (int) centerX, (int) centerZ) + 1.2
+                    : unscoreTextAtY.get() + 1.2;
+            }
 
-                Vector3d textWorldPos = new Vector3d(centerX, surfaceY, centerZ);
+            Vector3d textWorldPos = new Vector3d(centerX, textY, centerZ);
 
-                if (NametagUtils.to2D(textWorldPos, 1.5)) {
-                    NametagUtils.begin(textWorldPos);
+            if (NametagUtils.to2D(textWorldPos, 1.5)) {
+                NametagUtils.begin(textWorldPos);
 
-                    String pointText = score + " Points" + (!isLoaded ? " (Unloaded)" : "");
-                    double nameWidth = TextRenderer.get().getWidth(pointText);
-                    double nameHeight = TextRenderer.get().getHeight();
+                String pointText = score + " Points" + (!isLoaded ? " (Unloaded)" : "");
+                double nameWidth = TextRenderer.get().getWidth(pointText);
+                double nameHeight = TextRenderer.get().getHeight();
 
-                    Color bgColor = new Color(0, 0, 0, 150);
-                    Renderer2D.COLOR.begin();
-                    Renderer2D.COLOR.quad(-nameWidth / 2.0 - 2, -1, nameWidth + 4, nameHeight + 2, bgColor);
-                    Renderer2D.COLOR.render();
+                Color bgColor = new Color(0, 0, 0, 150);
+                Renderer2D.COLOR.begin();
+                Renderer2D.COLOR.quad(-nameWidth / 2.0 - 2, -1, nameWidth + 4, nameHeight + 2, bgColor);
+                Renderer2D.COLOR.render();
 
-                    Color textColor = score >= chunkFinderScore.get() ? new Color(255, 230, 0) : new Color(255, 255, 255);
-                    TextRenderer.get().render(pointText, -nameWidth / 2.0, 0, textColor, true);
+                Color textColor = isScoreChunk ? new Color(255, 230, 0) : new Color(200, 200, 200);
+                TextRenderer.get().render(pointText, -nameWidth / 2.0, 0, textColor, true);
 
-                    NametagUtils.end();
-                }
+                NametagUtils.end();
             }
         }
 
@@ -873,8 +973,7 @@ public class ChunkStash extends Module {
 
                 if (score >= chunkFinderScore.get()) {
                     drawNativeArrow(context, screenCenterX, screenCenterY, radiusNormal, dirX, dirY, colorWhite);
-                }
-                else if (chunkPointDebug.get() && mc.world.getChunkManager().isChunkLoaded(pos.x, pos.z)) {
+                } else if (chunkPointUnscore.get() && mc.world.getChunkManager().isChunkLoaded(pos.x, pos.z)) {
                     drawNativeArrow(context, screenCenterX, screenCenterY, radiusDebug, dirX, dirY, colorGray);
                 }
             }

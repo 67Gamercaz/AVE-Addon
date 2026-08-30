@@ -25,7 +25,9 @@
     "GameRendererMixin",
     "WorldRendererMixin",
     "ItemStackMixin",
-    "KeyboardInputMixin"
+    "KeyboardInputMixin",
+    "PauseScreenMixin",
+    "ChunkRenderingDataPreparerMixin"
   ],
   "injectors": {
     "defaultRequire": 1

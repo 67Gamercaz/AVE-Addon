@@ -8,6 +8,9 @@ import meteordevelopment.meteorclient.systems.modules.Category;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.utils.player.ChatUtils;
 import meteordevelopment.orbit.EventHandler;
+import net.minecraft.client.gui.screen.TitleScreen;
+import net.minecraft.client.gui.screen.multiplayer.ConnectScreen;
+import net.minecraft.client.gui.screen.multiplayer.MultiplayerScreen;
 import net.minecraft.client.network.ServerAddress;
 import net.minecraft.client.network.ServerInfo;
 import net.minecraft.network.packet.c2s.common.KeepAliveC2SPacket;
@@ -31,11 +34,18 @@ public class ReconnectButton extends Module {
 
     public final Setting<Integer> delayReconnect = sgGeneral.add(new IntSetting.Builder()
         .name("delay-reconnect")
-        .description("Delay in ticks before attempting to reconnect to the server.")
+        .description("Delay in ticks before attempting to reconnect to the server (Set to 0 to reconnect instantly without HUD screen).")
         .defaultValue(60)
-        .min(1)
-        .sliderMin(1)
+        .min(0)
+        .sliderMin(0)
         .sliderMax(100)
+        .build()
+    );
+
+    public final Setting<Boolean> pauseScreenButton = sgGeneral.add(new BoolSetting.Builder()
+        .name("pause-screen-button")
+        .description("Show a quick 'R' reconnect button on the Pause Menu (Esc).")
+        .defaultValue(true)
         .build()
     );
 
@@ -76,14 +86,12 @@ public class ReconnectButton extends Module {
             return;
         }
 
-        // Proteksi Singleplayer
         if (mc.isInSingleplayer()) {
             ChatUtils.error("§7[§cAVE§7] §cSorry!, this module does not work in singleplayer!");
             toggle();
             return;
         }
 
-        // Simpan snapshot server target
         if (mc.getCurrentServerEntry() != null) {
             this.savedServerInfo = mc.getCurrentServerEntry();
             this.savedServerAddress = ServerAddress.parse(savedServerInfo.address);
@@ -109,7 +117,6 @@ public class ReconnectButton extends Module {
     private void onTick(TickEvent.Pre event) {
         if (!isActive()) return;
 
-        // FASE DELAY DISCONNECT
         if (disconnectTimer > 0) {
             disconnectTimer--;
         } else {
@@ -122,15 +129,22 @@ public class ReconnectButton extends Module {
 
             this.isBlockingKeepAlive = true;
 
-            // 1. Matikan modul secara otomatis
+            // Matikan modul
             toggle();
 
-            // 2. SetScreen secara SINKRON (tanpa mc.execute) agar ReconnectFakeWorldScreen aktif SEKETIK
-            mc.setScreen(new ReconnectScreen(info, addr, reconnectDelay, title, subtitle, actionbar));
-
-            // 3. Eksekusi disconnect socket
+            // Lakukan Disconnect resmi
             if (mc.getNetworkHandler() != null && mc.getNetworkHandler().getConnection() != null) {
-                mc.getNetworkHandler().getConnection().disconnect(Text.of("Connection Lost"));
+                mc.getNetworkHandler().getConnection().disconnect(Text.of("Reconnecting..."));
+            }
+
+            if (info != null && addr != null) {
+                if (reconnectDelay == 0) {
+                    // KONEKSI INSTAN (Tanpa HUD ReconnectScreen): Langsung ke ConnectScreen standar
+                    ConnectScreen.connect(new MultiplayerScreen(new TitleScreen()), mc, addr, info, false, null);
+                } else {
+                    // KONEKSI DENGAN DELAY & HUD
+                    mc.setScreen(new ReconnectScreen(info, addr, reconnectDelay, title, subtitle, actionbar));
+                }
             }
         }
     }

@@ -185,11 +185,10 @@ public class Coordinates extends Module {
         Color bg = background.get();
         Color out = border.get();
 
-        double r = cornerRadius.get() * scale;
+        double r = Math.min(cornerRadius.get() * scale, Math.min(w, h) / 2.0);
         double line = Math.max(1, 1.2 * scale);
 
         if (r <= 0) {
-            // Flat rectangle jika corner-radius = 0
             Renderer2D.COLOR.quad(x, y, w, h, bg);
             Renderer2D.COLOR.quad(x, y, w, line, out);
             Renderer2D.COLOR.quad(x, y + h - line, w, line, out);
@@ -198,31 +197,64 @@ public class Coordinates extends Module {
             return;
         }
 
-        // --- 1. SMOOTH ROUNDED BACKGROUND FILL ---
-        // Badan tengah
-        Renderer2D.COLOR.quad(x + r, y, w - (r * 2), h, bg);
-        // Sayap Kiri & Kanan
-        Renderer2D.COLOR.quad(x, y + r, r, h - (r * 2), bg);
-        Renderer2D.COLOR.quad(x + w - r, y + r, r, h - (r * 2), bg);
-        // Isian 4 Sudut Dalam
-        Renderer2D.COLOR.quad(x + line, y + line, r - line, r - line, bg);
-        Renderer2D.COLOR.quad(x + w - r, y + line, r - line, r - line, bg);
-        Renderer2D.COLOR.quad(x + line, y + h - r, r - line, r - line, bg);
-        Renderer2D.COLOR.quad(x + w - r, y + h - r, r - line, r - line, bg);
+        // 1. ISI BACKGROUND (FILL)
+        Renderer2D.COLOR.quad(x + r, y, w - r * 2, h, bg);
+        Renderer2D.COLOR.quad(x, y + r, r, h - r * 2, bg);
+        Renderer2D.COLOR.quad(x + w - r, y + r, r, h - r * 2, bg);
 
-        // --- 2. SMOOTH ROUNDED BORDER OUTLINE ---
-        // Top & Bottom Border
-        Renderer2D.COLOR.quad(x + r, y, w - (r * 2), line, out);
-        Renderer2D.COLOR.quad(x + r, y + h - line, w - (r * 2), line, out);
+        // Arc Fill (4 Sudut Membulat)
+        drawArcFill(x + r, y + r, r, 180, 270, bg);         // Top-Left
+        drawArcFill(x + w - r, y + r, r, 270, 360, bg);     // Top-Right
+        drawArcFill(x + w - r, y + h - r, r, 0, 90, bg);    // Bottom-Right
+        drawArcFill(x + r, y + h - r, r, 90, 180, bg);      // Bottom-Left
 
-        // Left & Right Border
-        Renderer2D.COLOR.quad(x, y + r, line, h - (r * 2), out);
-        Renderer2D.COLOR.quad(x + w - line, y + r, line, h - (r * 2), out);
+        // 2. BORDER OUTLINE
+        Renderer2D.COLOR.quad(x + r, y, w - r * 2, line, out);                 // Top
+        Renderer2D.COLOR.quad(x + r, y + h - line, w - r * 2, line, out);        // Bottom
+        Renderer2D.COLOR.quad(x, y + r, line, h - r * 2, out);                 // Left
+        Renderer2D.COLOR.quad(x + w - line, y + r, line, h - r * 2, out);        // Right
 
-        // Corner Bevel Accent Lines
-        Renderer2D.COLOR.quad(x + r - line, y + line, line, line, out);
-        Renderer2D.COLOR.quad(x + w - r, y + line, line, line, out);
-        Renderer2D.COLOR.quad(x + r - line, y + h - line * 2, line, line, out);
-        Renderer2D.COLOR.quad(x + w - r, y + h - line * 2, line, line, out);
+        // Arc Outline (4 Garis Sudut Membulat)
+        drawArcOutline(x + r, y + r, r, 180, 270, line, out);       // Top-Left
+        drawArcOutline(x + w - r, y + r, r, 270, 360, line, out);   // Top-Right
+        drawArcOutline(x + w - r, y + h - r, r, 0, 90, line, out);  // Bottom-Right
+        drawArcOutline(x + r, y + h - r, r, 90, 180, line, out);    // Bottom-Left
+    }
+
+    private void drawArcFill(double cx, double cy, double r, int startAngle, int endAngle, Color color) {
+        int segments = 8;
+        for (int i = 0; i < segments; i++) {
+            double a1 = Math.toRadians(startAngle + (endAngle - startAngle) * (i / (double) segments));
+            double a2 = Math.toRadians(startAngle + (endAngle - startAngle) * ((i + 1) / (double) segments));
+
+            double x1 = cx + Math.cos(a1) * r;
+            double y1 = cy + Math.sin(a1) * r;
+            double x2 = cx + Math.cos(a2) * r;
+            double y2 = cy + Math.sin(a2) * r;
+
+            Renderer2D.COLOR.triangle(cx, cy, x1, y1, x2, y2, color);
+        }
+    }
+
+    private void drawArcOutline(double cx, double cy, double r, int startAngle, int endAngle, double thickness, Color color) {
+        int segments = 8;
+        for (int i = 0; i < segments; i++) {
+            double a1 = Math.toRadians(startAngle + (endAngle - startAngle) * (i / (double) segments));
+            double a2 = Math.toRadians(startAngle + (endAngle - startAngle) * ((i + 1) / (double) segments));
+
+            double x1 = cx + Math.cos(a1) * (r - thickness);
+            double y1 = cy + Math.sin(a1) * (r - thickness);
+            double x2 = cx + Math.cos(a1) * r;
+            double y2 = cy + Math.sin(a1) * r;
+
+            double x3 = cx + Math.cos(a2) * r;
+            double y3 = cy + Math.sin(a2) * r;
+            double x4 = cx + Math.cos(a2) * (r - thickness);
+            double y4 = cy + Math.sin(a2) * (r - thickness);
+
+            // Ganti quad 4-titik dengan 2 buah triangle bawaan Meteor Client
+            Renderer2D.COLOR.triangle(x1, y1, x2, y2, x3, y3, color);
+            Renderer2D.COLOR.triangle(x1, y1, x3, y3, x4, y4, color);
+        }
     }
 }
