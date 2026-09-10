@@ -12,85 +12,38 @@ import com.ave.addon.modules.movement.*;
 import com.ave.addon.modules.rendering.*;
 import com.ave.addon.modules.utility.*;
 import com.ave.addon.modules.world.*;
+
 import meteordevelopment.meteorclient.addons.MeteorAddon;
 import meteordevelopment.meteorclient.commands.Commands;
 import meteordevelopment.meteorclient.systems.modules.Category;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.systems.modules.Modules;
+
 import net.fabricmc.loader.api.FabricLoader;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import java.util.List;
+
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 public class AVEAddon extends MeteorAddon {
-    public static final Logger LOG = LoggerFactory.getLogger(AVEAddon.class);
-    public static final Category CATEGORY = new Category("AVE Addon");
+    public static final Logger LOG =
+        LoggerFactory.getLogger(AVEAddon.class);
+
+    public static final Category CATEGORY =
+        new Category("AVE Addon");
 
     @Override
     public void onInitialize() {
         LOG.info("Initializing AVE Addon Modules & Commands...");
 
-        Modules modules = Modules.get();
+        // Config directory
+        if (!ConfigManager.CONFIG_DIR.exists()) {
+            ConfigManager.CONFIG_DIR.mkdirs();
+        }
 
-        List<Module> moduleList = List.of(
-            // Deprecated
-            //new KeyResolutionOverride(CATEGORY),
-
-            // Audio
-            //new AudioPlayer(CATEGORY),
-
-            // Automation
-            new AutoCraftBoneBlock(CATEGORY),
-            new AutoCraftBoneMeal(CATEGORY),
-            new GetTrident(CATEGORY),
-
-            // Camera
-            new FreecamPlus(CATEGORY),
-            new FreelookPlus(CATEGORY),
-            new ScreenTweaks(CATEGORY),
-
-            // Combat
-            new TotemWarn(CATEGORY),
-
-            // Esp
-            new AveRegionMap(CATEGORY),
-            new BlockEntityDebug(CATEGORY),
-
-            // HUD
-            new Coordinates(CATEGORY),
-            new ModifiedScoreboard(CATEGORY),
-            new PlayerOnlineList(CATEGORY),
-
-            // Misc
-            new PacketSendLimit(CATEGORY),
-
-            // Movement
-            new HandSpeed(CATEGORY),
-            new NoClipBoat(CATEGORY),
-
-            // Rendering
-            new AnimateOutline(CATEGORY),
-            new DisableAO(CATEGORY),
-            new Glint(CATEGORY),
-
-            // Utility
-            new AntiTrapPlus(CATEGORY),
-            new DisconnectButton(CATEGORY),
-            new NoSignGui(CATEGORY),
-            new ReconnectButton(CATEGORY),
-
-            // World
-            new ChunkStash(CATEGORY),
-            new SpawnerFinder(CATEGORY),
-            new DrillHelper(CATEGORY),
-            new FindTrident(CATEGORY)
-        );
-
-        moduleList.forEach(modules::add);
-
-        LOG.info("Loaded Module Total: {}", moduleList.size());
-
+        // Mod metadata
         var modContainer = FabricLoader.getInstance()
             .getModContainer("ave-addon")
             .orElse(null);
@@ -112,18 +65,136 @@ public class AVEAddon extends MeteorAddon {
 
         LOG.info("Tysm for using AVE Addon :3");
 
-        // Register Custom Command from AVE Addon
+        // Commands
         Commands.add(new AveCommand());
 
-        // Handler Folder .minecraft/AVE_Addon/Config/
-        if (!ConfigManager.CONFIG_DIR.exists()) {
-            ConfigManager.CONFIG_DIR.mkdirs();
-        }
+        // Modules
+        registerModules();
     }
 
     @Override
     public void onRegisterCategories() {
+        // HANYA register category di sini.
         Modules.registerCategory(CATEGORY);
+    }
+
+    private void registerModules() {
+        Modules modules = Modules.get();
+
+        LOG.info("[AVE DIAG] Modules instance = {}", modules);
+
+        if (modules == null) {
+            LOG.error("[AVE DIAG] Meteor Modules instance is NULL!");
+            return;
+        }
+
+        LOG.info("========== AVE MODULE DIAGNOSTIC START ==========");
+
+        registerModule(modules, "AutoCraftBoneBlock",
+            () -> new AutoCraftBoneBlock(CATEGORY));
+
+        registerModule(modules, "AutoCraftBoneMeal",
+            () -> new AutoCraftBoneMeal(CATEGORY));
+
+        registerModule(modules, "GetTrident",
+            () -> new GetTrident(CATEGORY));
+
+        registerModule(modules, "DropItemSpawnerAve",
+            () -> new DropItemSpawnerAve(CATEGORY));
+
+        registerModule(modules, "AutoOrderAve",
+            () -> new AutoOrderAve(CATEGORY));
+
+        registerModule(modules, "FreecamPlus",
+            () -> new FreecamPlus(CATEGORY));
+
+        registerModule(modules, "FreelookPlus",
+            () -> new FreelookPlus(CATEGORY));
+
+        registerModule(modules, "ScreenTweaks",
+            () -> new ScreenTweaks(CATEGORY));
+
+        registerModule(modules, "TotemWarn",
+            () -> new TotemWarn(CATEGORY));
+
+        registerModule(modules, "AveRegionMap",
+            () -> new AveRegionMap(CATEGORY));
+
+        registerModule(modules, "BlockEntityDebug",
+            () -> new BlockEntityDebug(CATEGORY));
+
+        registerModule(modules, "Coordinates",
+            () -> new Coordinates(CATEGORY));
+
+        registerModule(modules, "ModifiedScoreboard",
+            () -> new ModifiedScoreboard(CATEGORY));
+
+        registerModule(modules, "PlayerOnlineList",
+            () -> new PlayerOnlineList(CATEGORY));
+
+        registerModule(modules, "PacketSendLimit",
+            () -> new PacketSendLimit(CATEGORY));
+
+        registerModule(modules, "HandSpeed",
+            () -> new HandSpeed(CATEGORY));
+
+        registerModule(modules, "NoClipBoat",
+            () -> new NoClipBoat(CATEGORY));
+
+        registerModule(modules, "AnimateOutline",
+            () -> new AnimateOutline(CATEGORY));
+
+        registerModule(modules, "DisableAO",
+            () -> new DisableAO(CATEGORY));
+
+        registerModule(modules, "Glint",
+            () -> new Glint(CATEGORY));
+
+        registerModule(modules, "AntiTrapPlus",
+            () -> new AntiTrapPlus(CATEGORY));
+
+        registerModule(modules, "DisconnectButton",
+            () -> new DisconnectButton(CATEGORY));
+
+        registerModule(modules, "NoSignGui",
+            () -> new NoSignGui(CATEGORY));
+
+        registerModule(modules, "ReconnectButton",
+            () -> new ReconnectButton(CATEGORY));
+
+        registerModule(modules, "ChunkStash",
+            () -> new ChunkStash(CATEGORY));
+
+        registerModule(modules, "SpawnerFinder",
+            () -> new SpawnerFinder(CATEGORY));
+
+        registerModule(modules, "DrillHelper",
+            () -> new DrillHelper(CATEGORY));
+
+        registerModule(modules, "FindTrident",
+            () -> new FindTrident(CATEGORY));
+
+        LOG.info("========== AVE MODULE DIAGNOSTIC END ==========");
+    }
+
+    private void registerModule(
+        Modules modules,
+        String name,
+        Supplier<Module> factory
+    ) {
+        LOG.info("[AVE DIAG] Creating: {}", name);
+
+        try {
+            Module module = factory.get();
+
+            LOG.info("[AVE DIAG] Created: {}", name);
+
+            modules.add(module);
+
+            LOG.info("[AVE DIAG] Registered: {}", name);
+        } catch (Throwable e) {
+            LOG.error("[AVE DIAG] FAILED: {}", name, e);
+        }
     }
 
     @Override

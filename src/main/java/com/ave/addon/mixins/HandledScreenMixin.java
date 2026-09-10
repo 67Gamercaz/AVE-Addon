@@ -1,5 +1,7 @@
 package com.ave.addon.mixins;
 
+import com.ave.addon.modules.automation.AutoOrderAve;
+import com.ave.addon.modules.automation.DropItemSpawnerAve;
 import com.ave.addon.modules.camera.ScreenTweaks;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import net.minecraft.client.gui.screen.ingame.HandledScreen;
@@ -22,17 +24,54 @@ public abstract class HandledScreenMixin {
     private void onInit(CallbackInfo ci) {
         if ((Object) this instanceof InventoryScreen) return;
 
-        ScreenTweaks module = Modules.get().get(ScreenTweaks.class);
-        if (module != null && module.isActive() && module.dropAllContainer.get()) {
-
+        // 1. SCREEN TWEAKS BUTTON (Drop All Internal Container)
+        ScreenTweaks tweaks = Modules.get().get(ScreenTweaks.class);
+        if (tweaks != null && tweaks.isActive() && tweaks.dropAllContainer.get()) {
             int buttonX = this.x + this.backgroundWidth - 62;
             int buttonY = this.y + 4;
 
             ButtonWidget dropAllBtn = ButtonWidget.builder(Text.of("§cDrop All"), button -> {
-                module.startDroppingContainerItems();
+                tweaks.startDroppingContainerItems();
             }).dimensions(buttonX, buttonY, 58, 14).build();
 
             ((ScreenAccessor) this).invokeAddDrawableChild(dropAllBtn);
+        }
+
+        // Posisi dasar di sebelah kanan GUI Container
+        int rightBaseX = this.x + this.backgroundWidth + 4;
+        int currentY = this.y + 4;
+        boolean isAutoOrderVisible = false;
+
+        // 2. AUTO ORDER BUTTON
+        AutoOrderAve autoOrder = Modules.get().get(AutoOrderAve.class);
+        if (autoOrder != null && autoOrder.isActive() && autoOrder.enableButtonGui.get()) {
+            isAutoOrderVisible = true;
+            String label = autoOrder.isProcessRunning() ? "§a[ORDER: ON]" : "§c[ORDER: OFF]";
+
+            ButtonWidget orderBtn = ButtonWidget.builder(Text.of(label), button -> {
+                autoOrder.toggleProcess();
+                button.setMessage(Text.of(autoOrder.isProcessRunning() ? "§a[ORDER: ON]" : "§c[ORDER: OFF]"));
+            }).dimensions(rightBaseX, currentY, 80, 18).build();
+
+            ((ScreenAccessor) this).invokeAddDrawableChild(orderBtn);
+
+            // Geser posisi Y ke bawah untuk tombol berikutnya
+            currentY += 22;
+        }
+
+        // 3. DROP ITEM SPAWNER BUTTON
+        DropItemSpawnerAve dropSpawner = Modules.get().get(DropItemSpawnerAve.class);
+        if (dropSpawner != null && dropSpawner.isActive() && dropSpawner.enableButtonGui.get()) {
+            // Jika Auto Order aktif, currentY sudah bergeser ke bawah. Jika tidak, pakai posisi Y utama.
+            int buttonY = currentY;
+            String label = dropSpawner.isDroppingActive() ? "§a[DROP: ON]" : "§c[DROP: OFF]";
+
+            ButtonWidget spawnerBtn = ButtonWidget.builder(Text.of(label), button -> {
+                dropSpawner.toggleDropping();
+                button.setMessage(Text.of(dropSpawner.isDroppingActive() ? "§a[DROP: ON]" : "§c[DROP: OFF]"));
+            }).dimensions(rightBaseX, buttonY, 80, 18).build();
+
+            ((ScreenAccessor) this).invokeAddDrawableChild(spawnerBtn);
         }
     }
 }
