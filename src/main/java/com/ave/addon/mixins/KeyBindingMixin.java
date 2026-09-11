@@ -12,26 +12,35 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(KeyBinding.class)
 public abstract class KeyBindingMixin {
 
-    @Inject(method = "getBoundKeyTranslationKey", at = @At("HEAD"), cancellable = true)
+    @Inject(
+        method = "getBoundKeyTranslationKey",
+        at = @At("HEAD"),
+        cancellable = true
+    )
     private void onGetBoundKeyTranslationKey(CallbackInfoReturnable<String> cir) {
         if (Modules.get() == null) return;
 
-        KeyResolutionOverride module = Modules.get().get(KeyResolutionOverride.class);
-        if (module != null && module.isActive()) {
+        KeyResolutionOverride module =
+            Modules.get().get(KeyResolutionOverride.class);
 
-            // Panggil via Accessor agar TIDAK memicu method getBoundKeyTranslationKey() lagi
-            String originalKey = ((KeyBindingAccessor) this).getTranslationKey();
+        if (module == null || !module.isActive()) return;
 
-            String override = module.getOverride(originalKey);
+        String originalKey = ((KeyBinding) (Object) this).getId();
 
-            if (override != null) {
-                if (module.debugKeyResolution.get()) {
-                    String msg = String.format("Key Resolution Detect!, '%s' -> '%s'", originalKey, override);
-                    ChatUtils.info(msg);
-                }
+        String override = module.getOverride(originalKey);
 
-                cir.setReturnValue(override);
+        if (override != null) {
+            if (module.debugKeyResolution.get()) {
+                ChatUtils.info(
+                    String.format(
+                        "Key Resolution Detect!, '%s' -> '%s'",
+                        originalKey,
+                        override
+                    )
+                );
             }
+
+            cir.setReturnValue(override);
         }
     }
 }

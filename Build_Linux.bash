@@ -72,11 +72,67 @@ run_gradle() {
 
     echo
 
-    case "$exit_code" in
+        case "$exit_code" in
 
         0)
             echo -e "${GREEN}${BOLD}✓ GRADLE SUCCESS${RESET}"
             echo -e "  Time: ${duration}s"
+            echo
+
+            # =================================
+            # Copy Build JAR to PrismLauncher
+            # =================================
+
+            local libs_dir="./build/libs"
+            local prism_mods_dir="/home/arvie/.var/app/org.prismlauncher.PrismLauncher/data/PrismLauncher/instances/1.21.11/minecraft/mods"
+
+            if [ ! -d "$libs_dir" ]; then
+                echo -e "${RED}ERROR:${RESET} build/libs tidak ditemukan!"
+                break
+            fi
+
+            # Cari semua JAR di build/libs
+            shopt -s nullglob
+            local jars=("$libs_dir"/*.jar)
+            shopt -u nullglob
+
+            if [ ${#jars[@]} -eq 0 ]; then
+                echo -e "${RED}ERROR:${RESET} Tidak ada JAR di build/libs!"
+                break
+            fi
+
+            if [ ${#jars[@]} -gt 1 ]; then
+                echo -e "${RED}ERROR:${RESET} Ada lebih dari satu JAR di build/libs!"
+                echo
+
+                for jar in "${jars[@]}"; do
+                    echo -e "  ${YELLOW}$(basename "$jar")${RESET}"
+                done
+
+                break
+            fi
+
+            local built_jar="${jars[0]}"
+            local jar_name
+            jar_name="$(basename "$built_jar")"
+
+            echo -e "${CYAN}JAR ditemukan:${RESET} ${jar_name}"
+
+            # Pastikan folder Prism ada
+            if [ ! -d "$prism_mods_dir" ]; then
+                echo -e "${RED}ERROR:${RESET} Folder mods PrismLauncher tidak ditemukan!"
+                echo -e "  ${prism_mods_dir}"
+                break
+            fi
+
+            cp -f "$built_jar" "$prism_mods_dir/"
+
+            if [ $? -eq 0 ]; then
+                echo -e "${GREEN}✓ JAR berhasil dikirim ke PrismLauncher!${RESET}"
+                echo -e "  ${prism_mods_dir}/${jar_name}"
+            else
+                echo -e "${RED}✗ Gagal meng-copy JAR ke PrismLauncher.${RESET}"
+            fi
             ;;
 
         130)

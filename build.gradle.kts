@@ -50,32 +50,6 @@ dependencies {
 }
 
 tasks {
-    val prismModsDir = file(
-        "/home/arvie/.var/app/org.prismlauncher.PrismLauncher/data/PrismLauncher/instances/1.21.11/minecraft/mods"
-    )
-
-    val copyToPrismLauncher by registering {
-        dependsOn(jar)
-
-        doLast {
-            val source = jar.get().archiveFile.get().asFile
-            val destination = prismModsDir.resolve(source.name)
-
-            if (destination.exists()) {
-                destination.delete()
-                logger.lifecycle("Anjay, JAR lama dihapus: ${destination.name}")
-            }
-
-            source.copyTo(destination)
-
-            logger.lifecycle("Anjay, JAR baru dikirim ke PrismLauncher: ${destination.absolutePath}")
-        }
-    }
-
-    build {
-        finalizedBy(copyToPrismLauncher)
-    }
-
     processResources {
         val propertyMap = mapOf(
             "version" to project.version,
