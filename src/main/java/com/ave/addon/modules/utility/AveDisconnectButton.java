@@ -13,7 +13,7 @@ import net.minecraft.client.gui.screen.TitleScreen;
 import net.minecraft.text.Text;
 
 @SuppressWarnings({"unused", "SpellCheckingInspection"})
-public class DisconnectButton extends Module {
+public class AveDisconnectButton extends Module {
     public enum KickType {
         Kick,
         Hurt,
@@ -44,8 +44,8 @@ public class DisconnectButton extends Module {
         .build()
     );
 
-    public DisconnectButton(Category category) {
-        super(category, "disconnect-button", "Lets you disconnect instantly");
+    public AveDisconnectButton(Category category) {
+        super(category, "ave-disconnect-button", "Lets you disconnect instantly");
     }
 
     @Override

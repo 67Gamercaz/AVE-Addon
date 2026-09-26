@@ -7,7 +7,7 @@ import net.minecraft.item.Items;
 import net.minecraft.util.Hand;
 
 @SuppressWarnings({"unused", "SpellCheckingInspection"})
-public class AnimateTrident extends Module {
+public class AveAnimateTrident extends Module {
 
     private final SettingGroup sgGeneral = settings.getDefaultGroup();
     private final SettingGroup sgAnim = settings.createGroup("Animation");
@@ -226,8 +226,8 @@ public class AnimateTrident extends Module {
 
     private long lastUpdateNanos = 0L;
 
-    public AnimateTrident(Category category) {
-        super(category, "animate-trident", "Custom trident animations supporting any item in the other hand during dash.");
+    public AveAnimateTrident(Category category) {
+        super(category, "ave-animate-trident", "Custom trident animations supporting any item in the other hand during dash.");
     }
 
     @Override

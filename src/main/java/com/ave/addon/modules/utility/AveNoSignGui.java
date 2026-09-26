@@ -17,7 +17,7 @@ import java.io.IOException;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
-public class NoSignGui extends Module {
+public class AveNoSignGui extends Module {
     private final SettingGroup sgGeneral = settings.getDefaultGroup();
     private final SettingGroup sgDebug = settings.createGroup("Debug NBT");
 
@@ -43,8 +43,8 @@ public class NoSignGui extends Module {
         .build()
     );
 
-    public NoSignGui(Category category) {
-        super(category, "no-sign-gui", "Prevents sign editing GUIs from opening while optionally logging sign content and NBT data.");
+    public AveNoSignGui(Category category) {
+        super(category, "ave-no-sign-gui", "Prevents sign editing GUIs from opening while optionally logging sign content and NBT data.");
     }
 
     @Override

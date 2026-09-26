@@ -14,7 +14,7 @@ import java.util.List;
 import java.util.Set;
 
 @SuppressWarnings({"unused", "SpellCheckingInspection"})
-public class AntiTrapPlus extends Module {
+public class AveAntiTrap extends Module {
 
     public enum Mode {
         HideAndShow("Hide and Show"),
@@ -53,10 +53,10 @@ public class AntiTrapPlus extends Module {
         .build()
     );
 
-    private static AntiTrapPlus INSTANCE = null;
+    private static AveAntiTrap INSTANCE = null;
 
-    public AntiTrapPlus(Category category) {
-        super(category, "anti-trap-+", "Locally hides or destroys trap entities to clear your view.");
+    public AveAntiTrap(Category category) {
+        super(category, "ave-anti-trap", "Locally hides or destroys trap entities to clear your view.");
     }
 
     @Override

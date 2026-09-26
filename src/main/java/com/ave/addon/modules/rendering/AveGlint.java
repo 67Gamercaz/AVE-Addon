@@ -6,7 +6,7 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import java.util.List;
 @SuppressWarnings({"unused", "SpellCheckingInspection"})
-public class Glint extends Module {
+public class AveGlint extends Module {
     public enum Mode {
         All,
         Held,
@@ -32,8 +32,8 @@ public class Glint extends Module {
         .visible(() -> mode.get() == Mode.Selected)
         .build()
     );
-    public Glint(Category category) {
-        super(category, "glint", "Applies a visual enchantment glint effect to items.");
+    public AveGlint(Category category) {
+        super(category, "ave-glint", "Applies a visual enchantment glint effect to items.");
     }
     public boolean shouldApply(ItemStack stack, boolean isHeld, boolean isArmor, boolean originalGlint) {
         if (!isActive()) return false;

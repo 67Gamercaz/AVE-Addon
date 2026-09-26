@@ -34,7 +34,7 @@ import org.joml.Vector3d;
 import java.util.*;
 
 @SuppressWarnings({"unused"})
-public class SpawnerFinder extends Module {
+public class AveSpawnerFinder extends Module {
     private final SettingGroup sgGeneral = settings.getDefaultGroup();
     private final SettingGroup sgFilter = settings.createGroup("Filter");
     private final SettingGroup sgTracers = settings.createGroup("Tracers");
@@ -358,8 +358,8 @@ public class SpawnerFinder extends Module {
     private final Set<BlockPos> notifiedSpawners = new HashSet<>();
     private int scanTimer;
 
-    public SpawnerFinder(Category category) {
-        super(category, "spawner-finder", "Highlights nearby mob spawners with advanced tracking features.");
+    public AveSpawnerFinder(Category category) {
+        super(category, "ave-spawner-finder", "Highlights nearby mob spawners with advanced tracking features.");
     }
 
     @Override

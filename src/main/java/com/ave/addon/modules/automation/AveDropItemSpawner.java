@@ -11,7 +11,7 @@ import net.minecraft.item.Items;
 import net.minecraft.screen.slot.SlotActionType;
 
 @SuppressWarnings({"unused"})
-public class DropItemSpawnerAve extends Module {
+public class AveDropItemSpawner extends Module {
 
     // --- SETTING GROUPS ---
     private final SettingGroup sgGeneral = settings.getDefaultGroup();
@@ -58,8 +58,8 @@ public class DropItemSpawnerAve extends Module {
     private int timer = 0;
     private int processedCount = 0;
 
-    public DropItemSpawnerAve(Category category) {
-        super(category, "drop-item-spawner-ave", "Automatically clicks specified items (like Dispensers) inside open container GUIs.");
+    public AveDropItemSpawner(Category category) {
+        super(category, "ave-drop-item-spawner", "Automatically clicks specified items (like Dispensers) inside open container GUIs.");
     }
 
     @Override

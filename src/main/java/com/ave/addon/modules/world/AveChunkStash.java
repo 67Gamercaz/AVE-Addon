@@ -36,7 +36,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 @SuppressWarnings({"unused", "SpellCheckingInspection"})
-public class ChunkStash extends Module {
+public class AveChunkStash extends Module {
     private final SettingGroup sgGeneral = settings.getDefaultGroup();
     private final SettingGroup sgPerformance = settings.createGroup("Performance & Threading");
     private final SettingGroup sgUtility = settings.createGroup("Utility & Alerts");
@@ -560,8 +560,8 @@ public class ChunkStash extends Module {
     private int toastNotificationCount = 0;
     private int chatNotificationCount = 0;
 
-    public ChunkStash(Category category) {
-        super(category, "chunk-stash", "Helps you identify chunks containing bases or stashes!");
+    public AveChunkStash(Category category) {
+        super(category, "ave-chunk-stash", "Helps you identify chunks containing bases or stashes!");
     }
 
     @Override

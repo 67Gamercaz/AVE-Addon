@@ -1,7 +1,7 @@
 package com.ave.addon.mixins;
 
-import com.ave.addon.modules.camera.FreecamPlus;
-import com.ave.addon.modules.camera.FreelookPlus;
+import com.ave.addon.modules.camera.AveFreecam;
+import com.ave.addon.modules.camera.AveFreelook;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import net.minecraft.client.render.Camera;
 import net.minecraft.entity.Entity;
@@ -26,88 +26,88 @@ public abstract class CameraMixin {
     @Inject(method = "update", at = @At("TAIL"))
     private void onUpdate(World world, Entity focusedEntity, boolean thirdPerson, boolean inverted, float tickDelta, CallbackInfo ci) {
         // --- 1. FREECAM PLUS LOGIC ---
-        if (FreecamPlus.isActive) {
-            if (FreecamPlus.cameraX == 0.0 && FreecamPlus.cameraY == 0.0 && FreecamPlus.cameraZ == 0.0) {
-                FreecamPlus.isActive = false;
+        if (AveFreecam.isActive) {
+            if (AveFreecam.cameraX == 0.0 && AveFreecam.cameraY == 0.0 && AveFreecam.cameraZ == 0.0) {
+                AveFreecam.isActive = false;
                 return;
             }
 
             this.thirdPerson = true;
-            FreecamPlus freecamMod = Modules.get().get(FreecamPlus.class);
+            AveFreecam freecamMod = Modules.get().get(AveFreecam.class);
 
-            if (FreecamPlus.isReturning && freecamMod != null && freecamMod.cinematicReturn.get()) {
+            if (AveFreecam.isReturning && freecamMod != null && freecamMod.cinematicReturn.get()) {
                 Vec3d targetPos = focusedEntity.getCameraPosVec(tickDelta);
                 float targetYaw = focusedEntity.getYaw(tickDelta);
                 float targetPitch = focusedEntity.getPitch(tickDelta);
 
                 // Menggunakan BASE_RETURN_SPEED
-                FreecamPlus.cameraX = MathHelper.lerp(FreecamPlus.BASE_RETURN_SPEED, FreecamPlus.cameraX, targetPos.x);
-                FreecamPlus.cameraY = MathHelper.lerp(FreecamPlus.BASE_RETURN_SPEED, FreecamPlus.cameraY, targetPos.y);
-                FreecamPlus.cameraZ = MathHelper.lerp(FreecamPlus.BASE_RETURN_SPEED, FreecamPlus.cameraZ, targetPos.z);
+                AveFreecam.cameraX = MathHelper.lerp(AveFreecam.BASE_RETURN_SPEED, AveFreecam.cameraX, targetPos.x);
+                AveFreecam.cameraY = MathHelper.lerp(AveFreecam.BASE_RETURN_SPEED, AveFreecam.cameraY, targetPos.y);
+                AveFreecam.cameraZ = MathHelper.lerp(AveFreecam.BASE_RETURN_SPEED, AveFreecam.cameraZ, targetPos.z);
 
-                FreecamPlus.cameraYaw = MathHelper.lerpAngleDegrees(FreecamPlus.BASE_RETURN_SPEED, FreecamPlus.cameraYaw, targetYaw);
-                FreecamPlus.cameraPitch = MathHelper.lerpAngleDegrees(FreecamPlus.BASE_RETURN_SPEED, FreecamPlus.cameraPitch, targetPitch);
+                AveFreecam.cameraYaw = MathHelper.lerpAngleDegrees(AveFreecam.BASE_RETURN_SPEED, AveFreecam.cameraYaw, targetYaw);
+                AveFreecam.cameraPitch = MathHelper.lerpAngleDegrees(AveFreecam.BASE_RETURN_SPEED, AveFreecam.cameraPitch, targetPitch);
 
-                setPos(new Vec3d(FreecamPlus.cameraX, FreecamPlus.cameraY, FreecamPlus.cameraZ));
-                setRotation(FreecamPlus.cameraYaw, FreecamPlus.cameraPitch);
+                setPos(new Vec3d(AveFreecam.cameraX, AveFreecam.cameraY, AveFreecam.cameraZ));
+                setRotation(AveFreecam.cameraYaw, AveFreecam.cameraPitch);
 
-                double dx = FreecamPlus.cameraX - targetPos.x;
-                double dy = FreecamPlus.cameraY - targetPos.y;
-                double dz = FreecamPlus.cameraZ - targetPos.z;
+                double dx = AveFreecam.cameraX - targetPos.x;
+                double dy = AveFreecam.cameraY - targetPos.y;
+                double dz = AveFreecam.cameraZ - targetPos.z;
                 if ((dx * dx + dy * dy + dz * dz) < 0.0025) {
-                    FreecamPlus.isActive = false;
-                    FreecamPlus.isReturning = false;
+                    AveFreecam.isActive = false;
+                    AveFreecam.isReturning = false;
                     this.thirdPerson = thirdPerson;
                 }
             } else {
-                if (FreecamPlus.isReturning) {
-                    FreecamPlus.isActive = false;
-                    FreecamPlus.isReturning = false;
+                if (AveFreecam.isReturning) {
+                    AveFreecam.isActive = false;
+                    AveFreecam.isReturning = false;
                     this.thirdPerson = thirdPerson;
                     return;
                 }
 
                 float smooth = freecamMod != null ? freecamMod.smoothFactor.get().floatValue() : 0.12f;
 
-                FreecamPlus.cameraX = MathHelper.lerp(smooth, FreecamPlus.cameraX, FreecamPlus.targetX);
-                FreecamPlus.cameraY = MathHelper.lerp(smooth, FreecamPlus.cameraY, FreecamPlus.targetY);
-                FreecamPlus.cameraZ = MathHelper.lerp(smooth, FreecamPlus.cameraZ, FreecamPlus.targetZ);
+                AveFreecam.cameraX = MathHelper.lerp(smooth, AveFreecam.cameraX, AveFreecam.targetX);
+                AveFreecam.cameraY = MathHelper.lerp(smooth, AveFreecam.cameraY, AveFreecam.targetY);
+                AveFreecam.cameraZ = MathHelper.lerp(smooth, AveFreecam.cameraZ, AveFreecam.targetZ);
 
-                FreecamPlus.cameraYaw = MathHelper.lerpAngleDegrees(smooth, FreecamPlus.cameraYaw, FreecamPlus.targetTextYaw);
-                FreecamPlus.cameraPitch = MathHelper.lerp(smooth, FreecamPlus.cameraPitch, FreecamPlus.targetTextPitch);
+                AveFreecam.cameraYaw = MathHelper.lerpAngleDegrees(smooth, AveFreecam.cameraYaw, AveFreecam.targetTextYaw);
+                AveFreecam.cameraPitch = MathHelper.lerp(smooth, AveFreecam.cameraPitch, AveFreecam.targetTextPitch);
 
-                setPos(new Vec3d(FreecamPlus.cameraX, FreecamPlus.cameraY, FreecamPlus.cameraZ));
-                setRotation(FreecamPlus.cameraYaw, FreecamPlus.cameraPitch);
+                setPos(new Vec3d(AveFreecam.cameraX, AveFreecam.cameraY, AveFreecam.cameraZ));
+                setRotation(AveFreecam.cameraYaw, AveFreecam.cameraPitch);
             }
             return;
         }
 
         // --- 2. FREELOOK PLUS LOGIC (DI BELAKANG PLAYER & ORBIT 360°) ---
-        if (FreelookPlus.isActive || FreelookPlus.isTransitioning) {
+        if (AveFreelook.isActive || AveFreelook.isTransitioning) {
             this.thirdPerson = true;
-            FreelookPlus freelookMod = Modules.get().get(FreelookPlus.class);
+            AveFreelook freelookMod = Modules.get().get(AveFreelook.class);
 
             if (freelookMod != null) {
                 float targetDist = freelookMod.cameraFar.get().floatValue();
                 float currentDist = targetDist;
-                float currentYaw = FreelookPlus.cameraYaw;
-                float currentPitch = FreelookPlus.cameraPitch;
+                float currentYaw = AveFreelook.cameraYaw;
+                float currentPitch = AveFreelook.cameraPitch;
 
                 // Transisi Smooth
-                if (FreelookPlus.isTransitioning) {
-                    long elapsed = System.currentTimeMillis() - FreelookPlus.transitionStartTime;
-                    float duration = FreelookPlus.isEntering
+                if (AveFreelook.isTransitioning) {
+                    long elapsed = System.currentTimeMillis() - AveFreelook.transitionStartTime;
+                    float duration = AveFreelook.isEntering
                         ? freelookMod.fadeOutDuration.get().floatValue()
                         : freelookMod.fadeInDuration.get().floatValue();
 
                     float progress = MathHelper.clamp((float) elapsed / (duration * 1000.0f), 0.0f, 1.0f);
 
-                    if (FreelookPlus.isEntering) {
+                    if (AveFreelook.isEntering) {
                         currentDist = MathHelper.lerp(progress, 0.0f, targetDist);
                     } else {
                         currentDist = MathHelper.lerp(progress, targetDist, 0.0f);
-                        currentYaw = MathHelper.lerpAngleDegrees(progress, FreelookPlus.cameraYaw, focusedEntity.getYaw(tickDelta));
-                        currentPitch = MathHelper.lerp(progress, FreelookPlus.cameraPitch, focusedEntity.getPitch(tickDelta));
+                        currentYaw = MathHelper.lerpAngleDegrees(progress, AveFreelook.cameraYaw, focusedEntity.getYaw(tickDelta));
+                        currentPitch = MathHelper.lerp(progress, AveFreelook.cameraPitch, focusedEntity.getPitch(tickDelta));
 
                         if (progress >= 1.0f) {
                             freelookMod.finishDeactivation();
@@ -115,8 +115,8 @@ public abstract class CameraMixin {
                         }
                     }
 
-                    if (progress >= 1.0f && FreelookPlus.isEntering) {
-                        FreelookPlus.isTransitioning = false;
+                    if (progress >= 1.0f && AveFreelook.isEntering) {
+                        AveFreelook.isTransitioning = false;
                     }
                 }
 

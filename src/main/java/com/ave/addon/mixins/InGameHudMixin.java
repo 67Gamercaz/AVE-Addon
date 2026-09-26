@@ -1,6 +1,6 @@
 package com.ave.addon.mixins;
 
-import com.ave.addon.modules.hud.ModifiedScoreboard;
+import com.ave.addon.modules.hud.AveModifiedScoreboard;
 import com.ave.addon.utils.PlaceholderResolver;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import net.minecraft.client.gui.DrawContext;
@@ -27,7 +27,7 @@ public class InGameHudMixin {
 
     @Inject(method = "renderScoreboardSidebar", at = @At("HEAD"), cancellable = true)
     private void onRenderScoreboardSidebar(DrawContext context, RenderTickCounter tickCounter, CallbackInfo ci) {
-        ModifiedScoreboard module = Modules.get().get(ModifiedScoreboard.class);
+        AveModifiedScoreboard module = Modules.get().get(AveModifiedScoreboard.class);
         if (module != null && module.isActive()) {
             renderCustomScoreboard(context, module.getCustomHeader(), module.getCustomLines());
             ci.cancel();

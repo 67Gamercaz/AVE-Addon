@@ -32,7 +32,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 @SuppressWarnings({"unused", "SpellCheckingInspection"})
-public class AudioPlayer extends Module {
+public class AveAudioPlayer extends Module {
 
     // --- HUD LAYOUT CONSTANTS ---
     private static final float HUD_BASE_HEIGHT = 68.0f;
@@ -237,8 +237,8 @@ public class AudioPlayer extends Module {
     // Thread Safety Dispatch Queue for Audio Callbacks & Async Conversion Updates
     private final ConcurrentLinkedQueue<Runnable> taskQueue = new ConcurrentLinkedQueue<>();
 
-    public AudioPlayer(Category category) {
-        super(category, "audio-player", "Listen to custom music (WAV, MP3, OGG, FLAC, M4A, etc.) in-game!");
+    public AveAudioPlayer(Category category) {
+        super(category, "ave-audio-player", "Listen to custom music (WAV, MP3, OGG, FLAC, M4A, etc.) in-game!");
     }
 
     @Override

@@ -19,7 +19,7 @@ import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Vec3d;
 
 @SuppressWarnings({"unused", "SpellCheckingInspection"})
-public class GetTrident extends Module {
+public class AveGetTrident extends Module {
 
     private final SettingGroup sgGeneral = settings.getDefaultGroup();
 
@@ -54,8 +54,8 @@ public class GetTrident extends Module {
     private int timer = 0;
     private int cooldown = 0;
 
-    public GetTrident(Category category) {
-        super(category, "get-trident", "Allows you to obtain a Trident from Trial Chambers via Vaults.");
+    public AveGetTrident(Category category) {
+        super(category, "ave-get-trident", "Allows you to obtain a Trident from Trial Chambers via Vaults.");
     }
 
     @Override

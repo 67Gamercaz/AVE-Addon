@@ -1,6 +1,6 @@
 package com.ave.addon.mixins;
 
-import com.ave.addon.modules.rendering.DisableAO;
+import com.ave.addon.modules.rendering.AveDisableAO;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import net.minecraft.client.option.GameOptions;
 import net.minecraft.client.option.SimpleOption;
@@ -17,7 +17,7 @@ public abstract class GameOptionsMixin {
 
     @Inject(method = "getAo", at = @At("HEAD"), cancellable = true)
     private void onGetAo(CallbackInfoReturnable<SimpleOption<Boolean>> cir) {
-        if (Modules.get() != null && Modules.get().get(DisableAO.class) != null && Modules.get().get(DisableAO.class).isActive()) {
+        if (Modules.get() != null && Modules.get().get(AveDisableAO.class) != null && Modules.get().get(AveDisableAO.class).isActive()) {
             // Override nilai SimpleOption agar bernilai false (Smooth Lighting Off)
             cir.setReturnValue(SimpleOption.ofBoolean("options.ao", false));
         }

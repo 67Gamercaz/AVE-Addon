@@ -1,6 +1,6 @@
 package com.ave.addon.mixins;
 
-import com.ave.addon.modules.camera.ScreenTweaks;
+import com.ave.addon.modules.camera.AveScreenTweaks;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.GameRenderer;
@@ -21,7 +21,7 @@ public class GameRendererMixin {
     private void onGetBasicProjectionMatrix(float fov, CallbackInfoReturnable<Matrix4f> cir) {
         if (Modules.get() == null) return;
 
-        ScreenTweaks module = Modules.get().get(ScreenTweaks.class);
+        AveScreenTweaks module = Modules.get().get(AveScreenTweaks.class);
         if (module != null && module.isActive() && module.customResolution.get()) {
 
             MinecraftClient mc = MinecraftClient.getInstance();

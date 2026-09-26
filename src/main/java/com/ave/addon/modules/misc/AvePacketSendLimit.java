@@ -18,7 +18,7 @@ import java.util.Deque;
 import java.util.Set;
 
 @SuppressWarnings({"unused"})
-public class PacketSendLimit extends Module {
+public class AvePacketSendLimit extends Module {
     private final SettingGroup sgGeneral = settings.getDefaultGroup();
     private final SettingGroup sgWhitelisting = settings.createGroup("Whitelisting");
 
@@ -98,8 +98,8 @@ public class PacketSendLimit extends Module {
     private boolean isThrottled = false;
     private long lastNotificationTime = 0L;
 
-    public PacketSendLimit(Category category) {
-        super(category, "packet-send-limit", "Advanced client-side packet safety mechanism with independent movement, critical, packet picker whitelist, and general packet channels.");
+    public AvePacketSendLimit(Category category) {
+        super(category, "ave-packet-send-limit", "Advanced client-side packet safety mechanism with independent movement, critical, packet picker whitelist, and general packet channels.");
     }
 
     @Override

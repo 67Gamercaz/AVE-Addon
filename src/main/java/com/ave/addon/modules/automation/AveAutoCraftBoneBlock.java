@@ -23,7 +23,7 @@ import net.minecraft.util.math.Vec3d;
 import java.util.Random;
 
 @SuppressWarnings({"unused", "SpellCheckingInspection"})
-public class AutoCraftBoneBlock extends Module {
+public class AveAutoCraftBoneBlock extends Module {
     private final SettingGroup sgGeneral = settings.getDefaultGroup();
 
     private final Setting<Boolean> delayRandom = sgGeneral.add(new BoolSetting.Builder()
@@ -69,8 +69,8 @@ public class AutoCraftBoneBlock extends Module {
     private boolean isInteracting = false;
     private boolean wasInCraftingScreen = false;
 
-    public AutoCraftBoneBlock(Category category) {
-        super(category, "auto-craft-bone-block", "Automatically crafts Bone Blocks from Bone Meal using Crafting Tables.");
+    public AveAutoCraftBoneBlock(Category category) {
+        super(category, "ave-auto-craft-bone-block", "Automatically crafts Bone Blocks from Bone Meal using Crafting Tables.");
     }
 
     @Override

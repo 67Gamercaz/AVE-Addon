@@ -15,7 +15,7 @@ import java.text.DecimalFormatSymbols;
 import java.util.Locale;
 
 @SuppressWarnings({"unused", "SpellCheckingInspection"})
-public class Coordinates extends Module {
+public class AveCoordinates extends Module {
 
     private final SettingGroup sgGeneral = settings.getDefaultGroup();
     private final SettingGroup sgStyle = settings.createGroup("Cosmetics");
@@ -126,8 +126,8 @@ public class Coordinates extends Module {
         .build()
     );
 
-    public Coordinates(Category category) {
-        super(category, "coordinates-hud", "Displays custom coordinates HUD on screen with sleek design.");
+    public AveCoordinates(Category category) {
+        super(category, "ave-coordinates-hud", "Displays custom coordinates HUD on screen with sleek design.");
     }
 
     @EventHandler

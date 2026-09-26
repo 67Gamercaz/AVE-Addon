@@ -1,6 +1,6 @@
 package com.ave.addon.mixins;
 
-import com.ave.addon.modules.utility.NoSignGui;
+import com.ave.addon.modules.utility.AveNoSignGui;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.block.entity.SignBlockEntity;
@@ -19,7 +19,7 @@ public class ClientPlayNetworkHandlerMixin {
     private void onSignEditorOpen(SignEditorOpenS2CPacket packet, CallbackInfo ci) {
         if (Modules.get() == null) return;
 
-        NoSignGui module = Modules.get().get(NoSignGui.class);
+        AveNoSignGui module = Modules.get().get(AveNoSignGui.class);
 
         if (module != null && module.isActive()) {
             MinecraftClient mc = MinecraftClient.getInstance();

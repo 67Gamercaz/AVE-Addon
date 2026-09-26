@@ -1,6 +1,6 @@
 package com.ave.addon.mixins;
 
-import com.ave.addon.modules.camera.FreelookPlus;
+import com.ave.addon.modules.camera.AveFreelook;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.Mouse;
 import org.spongepowered.asm.mixin.Mixin;
@@ -20,8 +20,8 @@ public abstract class MouseMixin {
         cancellable = true
     )
     private void onTurn(CallbackInfo ci) {
-        if (FreelookPlus.isActive && MinecraftClient.getInstance().currentScreen == null) {
-            FreelookPlus.updateCameraRotation(this.cursorDeltaX, this.cursorDeltaY);
+        if (AveFreelook.isActive && MinecraftClient.getInstance().currentScreen == null) {
+            AveFreelook.updateCameraRotation(this.cursorDeltaX, this.cursorDeltaY);
             ci.cancel(); // Cegah badan player berputar
         }
     }

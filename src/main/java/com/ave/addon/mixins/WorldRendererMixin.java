@@ -1,6 +1,6 @@
 package com.ave.addon.mixins;
 
-import com.ave.addon.modules.rendering.AnimateOutline;
+import com.ave.addon.modules.rendering.AveAnimateOutline;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import net.minecraft.client.render.WorldRenderer;
 import org.spongepowered.asm.mixin.Mixin;
@@ -16,7 +16,7 @@ public class WorldRendererMixin {
      */
     @Inject(method = "drawBlockOutline", at = @At("HEAD"), cancellable = true)
     private void onDrawBlockOutline(CallbackInfo ci) {
-        AnimateOutline module = Modules.get().get(AnimateOutline.class);
+        AveAnimateOutline module = Modules.get().get(AveAnimateOutline.class);
         if (module != null && module.isActive()) {
             ci.cancel();
         }

@@ -1,7 +1,7 @@
 package com.ave.addon.mixins;
 
-import com.ave.addon.modules.camera.FreecamPlus;
-import com.ave.addon.modules.movement.HandSpeed;
+import com.ave.addon.modules.camera.AveFreecam;
+import com.ave.addon.modules.movement.AveHandSpeed;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.LivingEntity;
@@ -21,7 +21,7 @@ public abstract class LivingEntityMixin {
      */
     @ModifyVariable(method = {"travel"}, at = @At("HEAD"), argsOnly = true)
     private Vec3d modifyMovementInput(Vec3d movementInput) {
-        if (FreecamPlus.isActive && (Object) this == MinecraftClient.getInstance().player) {
+        if (AveFreecam.isActive && (Object) this == MinecraftClient.getInstance().player) {
             return Vec3d.ZERO;
         }
         return movementInput;
@@ -33,8 +33,8 @@ public abstract class LivingEntityMixin {
      */
     @Inject(method = "getHandSwingDuration", at = @At("HEAD"), cancellable = true)
     private void onGetHandSwingDuration(CallbackInfoReturnable<Integer> info) {
-        if (Modules.get().isActive(HandSpeed.class)) {
-            HandSpeed module = Modules.get().get(HandSpeed.class);
+        if (Modules.get().isActive(AveHandSpeed.class)) {
+            AveHandSpeed module = Modules.get().get(AveHandSpeed.class);
             if (module != null) {
                 info.setReturnValue(module.getSwingDuration());
             }

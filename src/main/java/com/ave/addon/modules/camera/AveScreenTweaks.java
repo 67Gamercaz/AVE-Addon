@@ -11,7 +11,7 @@ import net.minecraft.screen.slot.Slot;
 import net.minecraft.screen.slot.SlotActionType;
 
 @SuppressWarnings({"unused", "SpellCheckingInspection"})
-public class ScreenTweaks extends Module {
+public class AveScreenTweaks extends Module {
 
     private final SettingGroup sgGeneral = settings.getDefaultGroup();
     private final SettingGroup sgGui = settings.createGroup("GUI");
@@ -78,8 +78,8 @@ public class ScreenTweaks extends Module {
     private int currentSlotIndex = 0;
     private int timer = 0;
 
-    public ScreenTweaks(Category category) {
-        super(category, "screen-tweaks", "Allows you to adjust your screen resolution and container GUI tweaks!");
+    public AveScreenTweaks(Category category) {
+        super(category, "ave-screen-tweaks", "Allows you to adjust your screen resolution and container GUI tweaks!");
     }
 
     @Override

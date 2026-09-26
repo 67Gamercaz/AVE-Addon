@@ -18,11 +18,8 @@ import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.client.render.Camera;
 import net.minecraft.client.util.InputUtil;
-import net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerInputC2SPacket;
 import net.minecraft.network.packet.s2c.play.EntityDamageS2CPacket;
 import net.minecraft.registry.RegistryKey;
-import net.minecraft.util.PlayerInput;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
@@ -30,7 +27,7 @@ import net.minecraft.world.World;
 import org.lwjgl.glfw.GLFW;
 
 @SuppressWarnings({"unused", "SpellCheckingInspection"})
-public class FreecamPlus extends Module {
+public class AveFreecam extends Module {
     // --- CONSTANTS ---
     public static final float BASE_RETURN_SPEED = 0.15f;
     private static final double MOVEMENT_SCALE = 0.25;
@@ -175,8 +172,8 @@ public class FreecamPlus extends Module {
         .build()
     );
 
-    public FreecamPlus(Category category) {
-        super(category, "Freecam+", "Freecam like Krypton Client!");
+    public AveFreecam(Category category) {
+        super(category, "Ave-Freecam", "Freecam like Krypton Client!");
     }
 
     private boolean wasSneakingOnActivate = false;
@@ -185,8 +182,8 @@ public class FreecamPlus extends Module {
     public void onActivate() {
         if (mc.player == null || mc.world == null) return;
 
-        if (FreelookPlus.isActive) {
-            warning("Please disable Freelook+ first!");
+        if (AveFreelook.isActive) {
+            warning("Please disable Ave Freelook first!");
             toggle();
             return;
         }

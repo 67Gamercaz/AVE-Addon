@@ -1,6 +1,6 @@
 package com.ave.addon.mixins;
 
-import com.ave.addon.modules.rendering.AnimateTrident;
+import com.ave.addon.modules.rendering.AveAnimateTrident;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.client.render.command.OrderedRenderCommandQueue;
@@ -63,7 +63,7 @@ public class HeldItemRendererMixin {
         ave$itemPivot = false;
         ave$currentHand = null;
 
-        AnimateTrident module = Modules.get().get(AnimateTrident.class);
+        AveAnimateTrident module = Modules.get().get(AveAnimateTrident.class);
         if (module == null) return;
 
         // 1. Update state (berbasis waktu, aman dipanggil untuk mainhand maupun offhand).
@@ -143,7 +143,7 @@ public class HeldItemRendererMixin {
 
         if (!ave$outerPushed || !ave$itemPivot || ave$currentHand == null) return;
 
-        AnimateTrident module = Modules.get().get(AnimateTrident.class);
+        AveAnimateTrident module = Modules.get().get(AveAnimateTrident.class);
         if (module == null) return;
 
         Hand hand = ave$currentHand;

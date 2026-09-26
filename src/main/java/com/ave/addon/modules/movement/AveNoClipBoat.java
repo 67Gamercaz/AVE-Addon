@@ -18,7 +18,7 @@ import java.util.List;
 import java.util.Set;
 
 @SuppressWarnings({"unused", "SpellCheckingInspection"})
-public class NoClipBoat extends Module {
+public class AveNoClipBoat extends Module {
     private final SettingGroup sgGeneral = settings.getDefaultGroup();
     private final SettingGroup sgControl = settings.createGroup("Control & Smoothness");
     private final SettingGroup sgSprint = settings.createGroup("Sprint Boost");
@@ -148,8 +148,8 @@ public class NoClipBoat extends Module {
     private Vec3d currentVelocity = Vec3d.ZERO;
     private float lockedYaw = 0f;
 
-    public NoClipBoat(Category category) {
-        super(category, "no-clip-boat", "Allows boats to fly seamlessly in 3D with smooth controls.");
+    public AveNoClipBoat(Category category) {
+        super(category, "ave-no-clip-boat", "Allows boats to fly seamlessly in 3D with smooth controls.");
     }
 
     public boolean isValidBoat(BoatEntity boat) {

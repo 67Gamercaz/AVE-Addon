@@ -17,7 +17,7 @@ import net.minecraft.network.packet.c2s.common.KeepAliveC2SPacket;
 import net.minecraft.text.Text;
 
 @SuppressWarnings({"unused", "SpellCheckingInspection"})
-public class ReconnectButton extends Module {
+public class AveReconnectButton extends Module {
 
     private final SettingGroup sgGeneral = settings.getDefaultGroup();
 
@@ -75,8 +75,8 @@ public class ReconnectButton extends Module {
     private ServerAddress savedServerAddress = null;
     private boolean isBlockingKeepAlive = false;
 
-    public ReconnectButton(Category category) {
-        super(category, "reconnect", "Allows you to quickly reconnect! (Only works in server)");
+    public AveReconnectButton(Category category) {
+        super(category, "ave-reconnect", "Allows you to quickly reconnect! (Only works in server)");
     }
 
     @Override

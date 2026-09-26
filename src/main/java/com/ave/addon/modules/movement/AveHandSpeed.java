@@ -5,7 +5,7 @@ import meteordevelopment.meteorclient.systems.modules.Category;
 import meteordevelopment.meteorclient.systems.modules.Module;
 
 @SuppressWarnings({"unused", "SpellCheckingInspection"})
-public class HandSpeed extends Module {
+public class AveHandSpeed extends Module {
 
     private final SettingGroup sgGeneral = settings.getDefaultGroup();
 
@@ -20,8 +20,8 @@ public class HandSpeed extends Module {
         .build()
     );
 
-    public HandSpeed(Category category) {
-        super(category, "hand-speed", "Slow down or speed up your hand swing animation duration smoothly!");
+    public AveHandSpeed(Category category) {
+        super(category, "ave-hand-speed", "Slow down or speed up your hand swing animation duration smoothly!");
     }
 
     // Getter yang dipanggil oleh LivingEntityMixin

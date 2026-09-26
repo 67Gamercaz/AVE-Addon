@@ -31,7 +31,7 @@ import org.joml.Vector3d;
 import java.util.*;
 
 @SuppressWarnings({"unused"})
-public class FindTrident extends Module {
+public class AveFindTrident extends Module {
     private final SettingGroup sgGeneral = settings.getDefaultGroup();
     private final SettingGroup sgRender = settings.createGroup("Render Settings");
     private final SettingGroup sgNotifications = settings.createGroup("Notifications");
@@ -184,8 +184,8 @@ public class FindTrident extends Module {
 
     private final Set<UUID> notifiedEntities = new HashSet<>();
 
-    public FindTrident(Category category) {
-        super(category, "find-trident", "ESP, Tracers & Notifications for Tridents held by entities or dropped on ground!");
+    public AveFindTrident(Category category) {
+        super(category, "ave-find-trident", "ESP, Tracers & Notifications for Tridents held by entities or dropped on ground!");
     }
 
     @Override

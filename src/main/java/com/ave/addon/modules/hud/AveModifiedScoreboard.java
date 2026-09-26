@@ -26,7 +26,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 @SuppressWarnings({"unused", "SpellCheckingInspection"})
-public class ModifiedScoreboard extends Module {
+public class AveModifiedScoreboard extends Module {
     public enum Preset {
         Preset_1("Preset 1"),
         Preset_2("Preset 2"),
@@ -85,8 +85,8 @@ public class ModifiedScoreboard extends Module {
         .build()
     );
 
-    public ModifiedScoreboard(Category category) {
-        super(category, "modified-scoreboard", "Allows you to modify the server scoreboard in real-time!");
+    public AveModifiedScoreboard(Category category) {
+        super(category, "ave-modified-scoreboard", "Allows you to modify the server scoreboard in real-time!");
         initDefaultPresets();
         loadPresetsFromFile();
     }

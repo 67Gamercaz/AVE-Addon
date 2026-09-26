@@ -1,6 +1,6 @@
 package com.ave.addon.mixins;
 
-import com.ave.addon.modules.camera.FreecamPlus;
+import com.ave.addon.modules.camera.AveFreecam;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import net.minecraft.client.input.Input;
 import net.minecraft.client.input.KeyboardInput;
@@ -15,8 +15,8 @@ public abstract class KeyboardInputMixin extends Input {
 
     @Inject(method = "tick", at = @At("TAIL"))
     private void ave$cancelPhysicalInputs(CallbackInfo ci) {
-        if (FreecamPlus.isActive && !FreecamPlus.isReturning) {
-            FreecamPlus freecam = Modules.get().get(FreecamPlus.class);
+        if (AveFreecam.isActive && !AveFreecam.isReturning) {
+            AveFreecam freecam = Modules.get().get(AveFreecam.class);
 
             // Cek apakah player harus tetap sneak saat Freecam+ aktif
             boolean shouldSneak = freecam != null && freecam.shouldBeSneaking();

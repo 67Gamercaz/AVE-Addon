@@ -1,8 +1,8 @@
 package com.ave.addon.mixins;
 
-import com.ave.addon.modules.automation.AutoOrderAve;
-import com.ave.addon.modules.automation.DropItemSpawnerAve;
-import com.ave.addon.modules.camera.ScreenTweaks;
+import com.ave.addon.modules.automation.AveAutoOrder;
+import com.ave.addon.modules.automation.AveDropItemSpawner;
+import com.ave.addon.modules.camera.AveScreenTweaks;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import net.minecraft.client.gui.screen.ingame.HandledScreen;
 import net.minecraft.client.gui.screen.ingame.InventoryScreen;
@@ -25,7 +25,7 @@ public abstract class HandledScreenMixin {
         if ((Object) this instanceof InventoryScreen) return;
 
         // 1. SCREEN TWEAKS BUTTON (Drop All Internal Container)
-        ScreenTweaks tweaks = Modules.get().get(ScreenTweaks.class);
+        AveScreenTweaks tweaks = Modules.get().get(AveScreenTweaks.class);
         if (tweaks != null && tweaks.isActive() && tweaks.dropAllContainer.get()) {
             int buttonX = this.x + this.backgroundWidth - 62;
             int buttonY = this.y + 4;
@@ -43,7 +43,7 @@ public abstract class HandledScreenMixin {
         boolean isAutoOrderVisible = false;
 
         // 2. AUTO ORDER BUTTON
-        AutoOrderAve autoOrder = Modules.get().get(AutoOrderAve.class);
+        AveAutoOrder autoOrder = Modules.get().get(AveAutoOrder.class);
         if (autoOrder != null && autoOrder.isActive() && autoOrder.enableButtonGui.get()) {
             isAutoOrderVisible = true;
             String label = autoOrder.isProcessRunning() ? "§a[ORDER: ON]" : "§c[ORDER: OFF]";
@@ -60,7 +60,7 @@ public abstract class HandledScreenMixin {
         }
 
         // 3. DROP ITEM SPAWNER BUTTON
-        DropItemSpawnerAve dropSpawner = Modules.get().get(DropItemSpawnerAve.class);
+        AveDropItemSpawner dropSpawner = Modules.get().get(AveDropItemSpawner.class);
         if (dropSpawner != null && dropSpawner.isActive() && dropSpawner.enableButtonGui.get()) {
             // Jika Auto Order aktif, currentY sudah bergeser ke bawah. Jika tidak, pakai posisi Y utama.
             int buttonY = currentY;

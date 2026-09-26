@@ -18,7 +18,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 @SuppressWarnings({"unused", "SpellCheckingInspection"})
-public class FreelookPlus extends Module {
+public class AveFreelook extends Module {
     public static boolean isActive;
     public static boolean isTransitioning;
 
@@ -134,17 +134,17 @@ public class FreelookPlus extends Module {
         .build()
     );
 
-    public FreelookPlus(Category category) {
-        super(category, "Freelook+", "Locks player body rotation while allowing free 360 camera movement with smooth transitions.");
+    public AveFreelook(Category category) {
+        super(category, "Ave-Freelook", "Locks player body rotation while allowing free 360 camera movement with smooth transitions.");
     }
 
     @Override
     public void onActivate() {
         if (mc.player == null) return;
 
-        Module freecam = Modules.get().get("Freecam+");
+        Module freecam = Modules.get().get("Ave-Freecam");
         if (freecam != null && freecam.isActive()) {
-            warning("§7[ §cAVE§7 ]: Please disable Freecam+ first!");
+            warning("Please disable Ave Freecam first!");
             toggle();
             return;
         }
@@ -254,7 +254,7 @@ public class FreelookPlus extends Module {
     public static void updateCameraRotation(double deltaX, double deltaY) {
         if (!isActive) return;
 
-        FreelookPlus module = Modules.get().get(FreelookPlus.class);
+        AveFreelook module = Modules.get().get(AveFreelook.class);
         double sens = module != null ? module.sensitivity.get() * 0.15 : 0.0225;
 
         cameraYaw += (float) (deltaX * sens);

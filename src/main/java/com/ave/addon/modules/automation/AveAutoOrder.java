@@ -14,7 +14,7 @@ import net.minecraft.screen.slot.Slot;
 import net.minecraft.screen.slot.SlotActionType;
 
 @SuppressWarnings({"unused"})
-public class AutoOrderAve extends Module {
+public class AveAutoOrder extends Module {
 
     // --- SETTING GROUPS ---
     private final SettingGroup sgGeneral = settings.getDefaultGroup();
@@ -139,8 +139,8 @@ public class AutoOrderAve extends Module {
     private int stateStep = 0; // 0: Put Item, 1: Close GUI (ESC), 2: Pre-Confirm Delay & Click Confirm, 3: Wait Next GUI & Timeout
     private int lastSyncId = -1;
 
-    public AutoOrderAve(Category category) {
-        super(category, "auto-order-ave", "Automates bulk item transfers and GUI order confirmations.");
+    public AveAutoOrder(Category category) {
+        super(category, "ave-auto-order", "Automates bulk item transfers and GUI order confirmations.");
     }
 
     @Override

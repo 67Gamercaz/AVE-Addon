@@ -1,6 +1,6 @@
 package com.ave.addon.mixins;
 
-import com.ave.addon.modules.rendering.Glint;
+import com.ave.addon.modules.rendering.AveGlint;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
@@ -24,7 +24,7 @@ public class ItemStackMixin {
     private void ave$applyGlint(CallbackInfoReturnable<Boolean> cir) {
         if (Modules.get() == null) return;
 
-        Glint module = Modules.get().get(Glint.class);
+        AveGlint module = Modules.get().get(AveGlint.class);
         if (module == null || !module.isActive()) return;
 
         ItemStack self = (ItemStack) (Object) this;

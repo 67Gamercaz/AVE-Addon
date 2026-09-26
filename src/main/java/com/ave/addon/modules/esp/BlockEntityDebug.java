@@ -1,6 +1,6 @@
 package com.ave.addon.modules.esp;
 
-import com.ave.addon.modules.camera.FreecamPlus;
+import com.ave.addon.modules.camera.AveFreecam;
 import meteordevelopment.meteorclient.events.render.Render2DEvent;
 import meteordevelopment.meteorclient.events.render.Render3DEvent;
 import meteordevelopment.meteorclient.events.world.TickEvent;
@@ -279,7 +279,7 @@ public class BlockEntityDebug extends Module {
     private Boolean lastShowCoordinates = null;
 
     public BlockEntityDebug(Category category) {
-        super(category, "block-entity-debug", "Ultra customizable Block Entity inspection, filter & tracer logger.");
+        super(category, "ave-block-entity-debug", "Ultra customizable Block Entity inspection, filter & tracer logger.");
     }
 
     @Override
@@ -296,7 +296,7 @@ public class BlockEntityDebug extends Module {
 
     private boolean isAnyFreecamActive() {
         boolean meteorFreecam = Modules.get().get(Freecam.class).isActive();
-        boolean customFreecamPlus = FreecamPlus.isFreecamActive();
+        boolean customFreecamPlus = AveFreecam.isFreecamActive();
         return meteorFreecam || customFreecamPlus;
     }
 

@@ -17,7 +17,7 @@ import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.Direction;
 
 @SuppressWarnings({"unused"})
-public class DrillHelper extends Module {
+public class AveDrillHelper extends Module {
 
     private final SettingGroup sgGeneral = settings.getDefaultGroup();
 
@@ -49,8 +49,8 @@ public class DrillHelper extends Module {
     private Float lastSpoofedYaw = null;
     private Float lastSpoofedPitch = null;
 
-    public DrillHelper(Category category) {
-        super(category, "drill-helper", "Keep the drill's 3×3×1 mining shape fixed for all mining directions, including up and down, right before the block is destroyed.");
+    public AveDrillHelper(Category category) {
+        super(category, "ave-drill-helper", "Keep the drill's 3×3×1 mining shape fixed for all mining directions, including up and down, right before the block is destroyed.");
     }
 
     @Override

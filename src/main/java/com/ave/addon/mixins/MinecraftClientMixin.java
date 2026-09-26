@@ -1,7 +1,7 @@
 package com.ave.addon.mixins;
 
 import com.ave.addon.gui.ReconnectScreen;
-import com.ave.addon.modules.utility.AntiTrapPlus;
+import com.ave.addon.modules.utility.AveAntiTrap;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.DisconnectedScreen;
 import net.minecraft.client.gui.screen.Screen;
@@ -42,7 +42,7 @@ public abstract class MinecraftClientMixin {
     private void onDoAttack(CallbackInfoReturnable<Boolean> cir) {
         if (crosshairTarget != null && crosshairTarget.getType() == HitResult.Type.ENTITY) {
             EntityHitResult entityHit = (EntityHitResult) crosshairTarget;
-            if (AntiTrapPlus.shouldHideEntity(entityHit.getEntity())) {
+            if (AveAntiTrap.shouldHideEntity(entityHit.getEntity())) {
                 cir.setReturnValue(false);
             }
         }
@@ -57,7 +57,7 @@ public abstract class MinecraftClientMixin {
         if (crosshairTarget != null && crosshairTarget.getType() == HitResult.Type.ENTITY) {
             EntityHitResult entityHit = (EntityHitResult) crosshairTarget;
 
-            if (AntiTrapPlus.shouldHideEntity(entityHit.getEntity())) {
+            if (AveAntiTrap.shouldHideEntity(entityHit.getEntity())) {
                 crosshairTarget = new BlockHitResult(entityHit.getPos(), Direction.UP, BlockPos.ORIGIN, false);
             }
         }

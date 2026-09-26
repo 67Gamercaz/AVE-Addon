@@ -37,7 +37,7 @@ import java.util.List;
 
 @Deprecated
 @SuppressWarnings({"unused", "SpellCheckingInspection"})
-public class KeyResolutionOverride extends Module {
+public class AveKeyResolutionOverride extends Module {
     private final SettingGroup sgGeneral = settings.getDefaultGroup();
 
     public enum Mode {
@@ -129,8 +129,8 @@ public class KeyResolutionOverride extends Module {
         .build()
     );
 
-    public KeyResolutionOverride(Category category) {
-        super(category, "key-resolution-override", "Overrides key resolution and keybind names for spoofing or bypassing checks.");
+    public AveKeyResolutionOverride(Category category) {
+        super(category, "ave-key-resolution-override", "Overrides key resolution and keybind names for spoofing or bypassing checks.");
     }
 
     @Override

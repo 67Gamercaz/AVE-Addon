@@ -1,6 +1,6 @@
 package com.ave.addon.mixins;
 
-import com.ave.addon.modules.utility.ReconnectButton;
+import com.ave.addon.modules.utility.AveReconnectButton;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.GameMenuScreen;
@@ -27,7 +27,7 @@ public abstract class PauseScreenMixin extends Screen {
         // Abaikan jika di Singleplayer
         if (mc == null || mc.isInSingleplayer()) return;
 
-        ReconnectButton module = Modules.get().get(ReconnectButton.class);
+        AveReconnectButton module = Modules.get().get(AveReconnectButton.class);
         if (module == null || !module.pauseScreenButton.get()) return;
 
         // Cari widget tombol Disconnect bawaan Minecraft

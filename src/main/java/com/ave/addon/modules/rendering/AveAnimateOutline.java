@@ -22,7 +22,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 @SuppressWarnings({"unused", "SpellCheckingInspection"})
-public class AnimateOutline extends Module {
+public class AveAnimateOutline extends Module {
 
     private final SettingGroup sgGeneral = settings.getDefaultGroup();
     private final SettingGroup sgAnimation = settings.createGroup("Animation");
@@ -96,8 +96,8 @@ public class AnimateOutline extends Module {
     private List<Box> targetBoxes = new ArrayList<>();
     private float alphaMultiplier = 1.0f;
 
-    public AnimateOutline(Category category) {
-        super(category, "animate-outline", "Animates the block selection transition smoothly with multi-box VoxelShape support!");
+    public AveAnimateOutline(Category category) {
+        super(category, "ave-animate-outline", "Animates the block selection transition smoothly with multi-box VoxelShape support!");
     }
 
     @Override

@@ -20,7 +20,7 @@ import java.io.FileOutputStream;
 import java.io.InputStream;
 
 @SuppressWarnings({"unused", "SpellCheckingInspection"})
-public class TotemWarn extends Module {
+public class AveTotemWarn extends Module {
 
     private static final Identifier INTERNAL_AVE_TOTEM = Identifier.of("ave-addon", "textures/totem_ave.png");
     static final Identifier VANILLA_TOTEM = Identifier.of("minecraft", "textures/item/totem_of_undying.png");
@@ -114,8 +114,8 @@ public class TotemWarn extends Module {
         .build()
     );
 
-    public TotemWarn(Category category) {
-        super(category, "totem-warn", "Warns you when a Totem of Undying is not equipped in your selected hand(s).");
+    public AveTotemWarn(Category category) {
+        super(category, "ave-totem-warn", "Warns you when a Totem of Undying is not equipped in your selected hand(s).");
     }
 
     @Override

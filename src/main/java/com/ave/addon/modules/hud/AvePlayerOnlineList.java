@@ -23,7 +23,7 @@ import net.minecraft.util.Formatting;
 import java.util.*;
 
 @SuppressWarnings({"unused", "SpellCheckingInspection"})
-public class PlayerOnlineList extends Module {
+public class AvePlayerOnlineList extends Module {
 
     // =====================================================
     // Settings
@@ -252,8 +252,8 @@ public class PlayerOnlineList extends Module {
 
     private static final float HEAD_RENDER_SCALE = 2.0F;
 
-    public PlayerOnlineList(Category category) {
-        super(category, "player-online-list", "Displays selected players currently online with modern UI.");
+    public AvePlayerOnlineList(Category category) {
+        super(category, "ave-player-online-list", "Displays selected players currently online with modern UI.");
     }
 
     @Override

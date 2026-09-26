@@ -85,7 +85,7 @@ public class AutoCraftBoneMeal extends Module {
 
     @Override
     public void onActivate() {
-        AutoCraftBoneBlock boneBlockModule = Modules.get().get(AutoCraftBoneBlock.class);
+        AveAutoCraftBoneBlock boneBlockModule = Modules.get().get(AveAutoCraftBoneBlock.class);
         if (boneBlockModule != null && boneBlockModule.isActive()) {
             warning("Cannot enable AutoCraftBoneMeal while AutoCraftBoneBlock is active!");
             toggle();

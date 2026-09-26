@@ -1,6 +1,6 @@
 package com.ave.addon.mixins;
 
-import com.ave.addon.modules.camera.FreecamPlus;
+import com.ave.addon.modules.camera.AveFreecam;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import net.minecraft.client.network.ClientPlayerEntity;
 import org.spongepowered.asm.mixin.Mixin;
@@ -13,7 +13,7 @@ public abstract class ClientPlayerEntityMixin {
 
     @Inject(method = "isSneaking", at = @At("HEAD"), cancellable = true)
     private void onIsSneaking(CallbackInfoReturnable<Boolean> cir) {
-        FreecamPlus freecam = Modules.get().get(FreecamPlus.class);
+        AveFreecam freecam = Modules.get().get(AveFreecam.class);
 
         if (freecam != null && freecam.isActive() && freecam.shouldBeSneaking()) {
             cir.setReturnValue(true);

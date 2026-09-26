@@ -1,6 +1,6 @@
 package com.ave.addon.mixins;
 
-import com.ave.addon.modules.deprecated.KeyResolutionOverride;
+import com.ave.addon.modules.deprecated.AveKeyResolutionOverride;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.meteorclient.utils.player.ChatUtils;
 import net.minecraft.client.option.KeyBinding;
@@ -20,8 +20,8 @@ public abstract class KeyBindingMixin {
     private void onGetBoundKeyTranslationKey(CallbackInfoReturnable<String> cir) {
         if (Modules.get() == null) return;
 
-        KeyResolutionOverride module =
-            Modules.get().get(KeyResolutionOverride.class);
+        AveKeyResolutionOverride module =
+            Modules.get().get(AveKeyResolutionOverride.class);
 
         if (module == null || !module.isActive()) return;
 
