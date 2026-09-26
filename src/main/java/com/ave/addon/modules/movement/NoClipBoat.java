@@ -152,6 +152,10 @@ public class NoClipBoat extends Module {
         super(category, "no-clip-boat", "Allows boats to fly seamlessly in 3D with smooth controls.");
     }
 
+    public boolean isValidBoat(BoatEntity boat) {
+        return boats.get().contains(boat.getType());
+    }
+
     @Override
     public void onActivate() {
         lastBoat = null;

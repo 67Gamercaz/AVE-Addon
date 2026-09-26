@@ -34,6 +34,7 @@ public class AVEAddon extends MeteorAddon {
     public static final Category CATEGORY =
         new Category("AVE Addon");
 
+
     @Override
     public void onInitialize() {
         LOG.info("Initializing AVE Addon Modules & Commands...");
@@ -173,6 +174,9 @@ public class AVEAddon extends MeteorAddon {
 
         registerModule(modules, "FindTrident",
             () -> new FindTrident(CATEGORY));
+
+        registerModule(modules, "AnimateTrident",
+            () -> new AnimateTrident(CATEGORY));
 
         LOG.info("========== AVE MODULE DIAGNOSTIC END ==========");
     }

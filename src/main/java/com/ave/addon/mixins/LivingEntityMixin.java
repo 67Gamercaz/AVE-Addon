@@ -19,7 +19,7 @@ public abstract class LivingEntityMixin {
      * FreecamPlus Integration:
      * Zeroes keyboard movement input while Freecam is active without breaking gravity.
      */
-    @ModifyVariable(method = {"travel", "method_6091"}, at = @At("HEAD"), argsOnly = true)
+    @ModifyVariable(method = {"travel"}, at = @At("HEAD"), argsOnly = true)
     private Vec3d modifyMovementInput(Vec3d movementInput) {
         if (FreecamPlus.isActive && (Object) this == MinecraftClient.getInstance().player) {
             return Vec3d.ZERO;

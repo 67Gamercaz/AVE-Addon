@@ -27,7 +27,7 @@
     "ItemStackMixin",
     "KeyboardInputMixin",
     "PauseScreenMixin",
-    "ChunkRenderingDataPreparerMixin"
+    "HeldItemRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 1

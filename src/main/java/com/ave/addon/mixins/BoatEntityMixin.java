@@ -17,14 +17,20 @@ public abstract class BoatEntityMixin {
     private void onEntityTick(CallbackInfo ci) {
         if ((Object) this instanceof BoatEntity boat) {
             NoClipBoat noClipBoat = Modules.get().get(NoClipBoat.class);
+            MinecraftClient mc = MinecraftClient.getInstance();
 
-            if (noClipBoat != null && noClipBoat.isActive()) {
-                MinecraftClient mc = MinecraftClient.getInstance();
+            // Cek apakah modul aktif dan player sedang menaiki perahu tersebut
+            boolean isRidingThis = mc.player != null && mc.player.getVehicle() == boat;
 
-                // Hanya kunci properti fisik jika player sedang menaiki perahu
-                if (mc.player != null && mc.player.getVehicle() == boat) {
-                    boat.noClip = true;
-                    boat.setNoGravity(true);
+            if (noClipBoat != null && noClipBoat.isActive() && isRidingThis && noClipBoat.isValidBoat(boat)) {
+                // Fisika NoClip & NoGravity di-handle penuh oleh Mixin
+                boat.noClip = true;
+                boat.setNoGravity(true);
+            } else {
+                // Kembalikan ke fisika normal jika modul mati atau perahu tidak dipilih di picker
+                if (isRidingThis && noClipBoat != null && !noClipBoat.isActive()) {
+                    boat.noClip = false;
+                    boat.setNoGravity(false);
                 }
             }
         }

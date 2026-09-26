@@ -5,6 +5,7 @@ import meteordevelopment.meteorclient.events.game.GameLeftEvent;
 import meteordevelopment.meteorclient.events.packets.PacketEvent;
 import meteordevelopment.meteorclient.events.render.Render2DEvent;
 import meteordevelopment.meteorclient.events.render.Render3DEvent;
+import meteordevelopment.meteorclient.events.world.ChunkOcclusionEvent;
 import meteordevelopment.meteorclient.events.world.TickEvent;
 import meteordevelopment.meteorclient.renderer.ShapeMode;
 import meteordevelopment.meteorclient.settings.*;
@@ -17,8 +18,11 @@ import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.client.render.Camera;
 import net.minecraft.client.util.InputUtil;
+import net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerInputC2SPacket;
 import net.minecraft.network.packet.s2c.play.EntityDamageS2CPacket;
 import net.minecraft.registry.RegistryKey;
+import net.minecraft.util.PlayerInput;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
@@ -187,6 +191,7 @@ public class FreecamPlus extends Module {
             return;
         }
 
+        // Simpan status apakah player sedang sneak pas Freecam dinyalakan
         wasSneakingOnActivate = mc.player.isSneaking();
 
         resetPositionsToPlayer();
@@ -196,18 +201,9 @@ public class FreecamPlus extends Module {
         isActive = true;
         returnProgressFactor = 0.0f;
 
-        // Reload world renderer chunks on activation
         if (reloadChunk.get() && mc.worldRenderer != null) {
             mc.worldRenderer.reload();
         }
-    }
-
-    public boolean shouldBeSneaking() {
-        if (!isActive || isReturning) return false;
-        if (staySneak.get()) {
-            return wasSneakingOnActivate;
-        }
-        return false;
     }
 
     @Override
@@ -220,10 +216,13 @@ public class FreecamPlus extends Module {
             isReturning = false;
         }
 
-        // Reload world renderer chunks on deactivation
         if (reloadChunk.get() && mc.worldRenderer != null) {
             mc.worldRenderer.reload();
         }
+    }
+
+    public boolean shouldBeSneaking() {
+        return isActive && !isReturning && staySneak.get() && wasSneakingOnActivate;
     }
 
     @EventHandler
@@ -276,8 +275,6 @@ public class FreecamPlus extends Module {
         if (!isReturning) {
             if (staySneak.get()) {
                 mc.player.setSneaking(true);
-            } else {
-                mc.player.setSneaking(false);
             }
         }
 
@@ -482,5 +479,10 @@ public class FreecamPlus extends Module {
             x += xInc;
             y += yInc;
         }
+    }
+
+    @EventHandler
+    private void onChunkOcclusion(ChunkOcclusionEvent event) {
+        event.cancel();
     }
 }

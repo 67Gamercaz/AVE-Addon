@@ -2,6 +2,7 @@ package com.ave.addon.modules.camera;
 
 import meteordevelopment.meteorclient.events.game.GameJoinedEvent;
 import meteordevelopment.meteorclient.events.packets.PacketEvent;
+import meteordevelopment.meteorclient.events.world.ChunkOcclusionEvent;
 import meteordevelopment.meteorclient.events.world.TickEvent;
 import meteordevelopment.meteorclient.settings.*;
 import meteordevelopment.meteorclient.systems.modules.Category;
@@ -259,5 +260,10 @@ public class FreelookPlus extends Module {
         cameraYaw += (float) (deltaX * sens);
         cameraPitch += (float) (deltaY * sens);
         cameraPitch = MathHelper.clamp(cameraPitch, -90.0f, 90.0f);
+    }
+
+    @EventHandler
+    private void onChunkOcclusion(ChunkOcclusionEvent event) {
+        event.cancel();
     }
 }

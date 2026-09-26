@@ -1,6 +1,7 @@
 package com.ave.addon.mixins;
 
 import com.ave.addon.modules.camera.FreecamPlus;
+import meteordevelopment.meteorclient.systems.modules.Modules;
 import net.minecraft.client.input.Input;
 import net.minecraft.client.input.KeyboardInput;
 import net.minecraft.util.PlayerInput;
@@ -15,9 +16,14 @@ public abstract class KeyboardInputMixin extends Input {
     @Inject(method = "tick", at = @At("TAIL"))
     private void ave$cancelPhysicalInputs(CallbackInfo ci) {
         if (FreecamPlus.isActive && !FreecamPlus.isReturning) {
-            // Di Minecraft 1.21.11, PlayerInput memuat semua status input:
-            // (forward, backward, left, right, jump, sneak, sprint)
-            this.playerInput = new PlayerInput(false, false, false, false, false, false, false);
+            FreecamPlus freecam = Modules.get().get(FreecamPlus.class);
+
+            // Cek apakah player harus tetap sneak saat Freecam+ aktif
+            boolean shouldSneak = freecam != null && freecam.shouldBeSneaking();
+
+            // Record PlayerInput di 1.21.11: (forward, backward, left, right, jump, sneak, sprint)
+            // Mengunci semua input fisik player asli, TETAPI menyalurkan nilai sneak jika staySneak aktif.
+            this.playerInput = new PlayerInput(false, false, false, false, false, shouldSneak, false);
         }
     }
 }

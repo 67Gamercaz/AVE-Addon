@@ -9,13 +9,14 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(ClientPlayerEntity.class)
-public class ClientPlayerEntityMixin {
+public abstract class ClientPlayerEntityMixin {
 
     @Inject(method = "isSneaking", at = @At("HEAD"), cancellable = true)
-    private void ave$overrideSneaking(CallbackInfoReturnable<Boolean> cir) {
+    private void onIsSneaking(CallbackInfoReturnable<Boolean> cir) {
         FreecamPlus freecam = Modules.get().get(FreecamPlus.class);
-        if (freecam != null && FreecamPlus.isActive && !FreecamPlus.isReturning) {
-            cir.setReturnValue(freecam.shouldBeSneaking());
+
+        if (freecam != null && freecam.isActive() && freecam.shouldBeSneaking()) {
+            cir.setReturnValue(true);
         }
     }
 }

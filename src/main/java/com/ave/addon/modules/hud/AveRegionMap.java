@@ -1,4 +1,4 @@
-package com.ave.addon.modules.esp;
+package com.ave.addon.modules.hud;
 
 import meteordevelopment.meteorclient.events.render.Render2DEvent;
 import meteordevelopment.meteorclient.renderer.Renderer2D;
