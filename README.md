@@ -62,9 +62,9 @@ Instead of trying to become another giant client with hundreds of unrelated modu
 
 ---
 
-# ✨ Features & Modules
+# Features & Modules
 
-## 📊 Modified Scoreboard
+## Modified Scoreboard
 
 Turns the normal server scoreboard into a customizable client-side HUD.
 
@@ -85,19 +85,19 @@ Turns the normal server scoreboard into a customizable client-side HUD.
 
 Configuration:
 
-``
+```
 .minecraft/AVE_Addon/Config/modified_scoreboard.json
-``
+```
 
 A built-in tutorial can also generate:
 
-``
+```
 .minecraft/AVE_Addon/modifiedscoreboard_tutorial.txt
-``
+```
 
 ---
 
-## 🖥️ Screen Tweaks
+## Screen Tweaks
 
 A collection of display and container utilities.
 
@@ -124,7 +124,7 @@ Automatically disables Screen Tweaks when:
 
 ---
 
-## 🎥 Freecam+
+## Freecam+
 
 A freecam implementation with additional controls and safety features.
 
@@ -146,7 +146,7 @@ Freecam+ can automatically disable when:
 
 ---
 
-## 👀 Freelook+
+## Freelook+
 
 Adds a smoother freelook experience without completely taking control away from normal movement.
 
@@ -161,7 +161,7 @@ Adds a smoother freelook experience without completely taking control away from 
 
 ---
 
-## 🛡️ Anti Trap+
+## Anti Trap+
 
 Client-side entity filtering for situations where large numbers of entities create visual clutter or performance problems.
 
@@ -192,7 +192,7 @@ Examples:
 
 ---
 
-## 🦴 Auto Craft
+## Auto Craft
 
 Automates common bone-related crafting tasks.
 
@@ -210,7 +210,7 @@ Automates common bone-related crafting tasks.
 
 ---
 
-## 📦 Chunk Stash
+## Chunk Stash
 
 Keeps track of chunks containing storage blocks while you explore.
 
@@ -232,7 +232,7 @@ Discovered locations are saved as chunk points for later reference.
 
 ---
 
-## 🧱 Spawner Finder
+## Spawner Finder
 
 Finds mob spawners within your current render distance.
 
@@ -245,7 +245,7 @@ Finds mob spawners within your current render distance.
 
 ---
 
-## 🛶 NoClip Boat
+## NoClip Boat
 
 Adds additional movement controls to boats.
 
@@ -266,7 +266,7 @@ LEFT CTRL   Descend
 
 ---
 
-## 🚫 No Sign GUI
+## No Sign GUI
 
 Stops the sign-editing screen from opening automatically when placing signs.
 
@@ -279,7 +279,7 @@ Useful when testing sign-related mechanics.
 
 ---
 
-## 🖐️ Hand View Plus
+## Hand View Plus
 
 Controls how the player's hand swing animation behaves.
 
@@ -291,7 +291,7 @@ Controls how the player's hand swing animation behaves.
 
 ---
 
-## 👥 Player Online List
+## Player Online List
 
 Keeps track of players currently online on the server.
 
@@ -304,7 +304,7 @@ Keeps track of players currently online on the server.
 
 ---
 
-## 💡 Disable AO
+## Disable AO
 
 Disables Minecraft's Ambient Occlusion rendering.
 
@@ -312,7 +312,7 @@ This removes additional block shadowing created by Ambient Occlusion and may red
 
 ---
 
-## 📍 Coordinates
+## Coordinates
 
 A simple HUD for displaying player location.
 
@@ -328,7 +328,7 @@ Dimension
 
 ---
 
-## 🔌 Disconnect Button
+## Disconnect Button
 
 Adds a quick way to disconnect from the current server.
 
@@ -340,7 +340,7 @@ Adds a quick way to disconnect from the current server.
 
 ---
 
-## 🔱 Get Trident
+## Get Trident
 
 Automates finding and interacting with Trial Chamber Vaults when searching for Tridents.
 
@@ -364,7 +364,7 @@ When a Trident is detected, it can automatically interact with the Vault using t
 
 ---
 
-## 🔄 Reconnect
+## Reconnect
 
 Provides a custom disconnect and reconnect workflow.
 
@@ -408,7 +408,7 @@ Supports `&` color codes.
 
 ---
 
-## 🔲 Animate Outline
+## Animate Outline
 
 Adds smooth animation to Minecraft's block-selection outline.
 
@@ -424,11 +424,11 @@ Configure:
 
 ### Shape Modes
 
-``
+```
 Both
 Lines
 Sides
-``
+```
 
 ### Extra Features
 
@@ -439,7 +439,7 @@ Sides
 
 ---
 
-## ⚙️ Config Manager
+## Config Manager
 
 AVE Addon includes a centralized configuration system for module settings and persistent data.
 
@@ -461,7 +461,7 @@ AVE also uses I/O debouncing where appropriate to avoid unnecessary disk writes.
 
 ---
 
-# 📌 Modified Scoreboard Placeholders
+# Modified Scoreboard Placeholders
 
 Modified Scoreboard includes a dynamic placeholder system for creating custom HUDs.
 
@@ -486,7 +486,7 @@ Modified Scoreboard includes a dynamic placeholder system for creating custom HU
 
 ---
 
-## 👤 Player & Inventory
+## Player & Inventory
 
 | Placeholder | Description |
 |---|---|
@@ -503,7 +503,7 @@ Modified Scoreboard includes a dynamic placeholder system for creating custom HU
 
 ---
 
-## 🌍 World & Performance
+## World & Performance
 
 | Placeholder | Description |
 |---|---|
@@ -523,7 +523,7 @@ Modified Scoreboard includes a dynamic placeholder system for creating custom HU
 
 ---
 
-## 🎨 Number Formatting
+## Number Formatting
 
 Syntax:
 
@@ -551,7 +551,7 @@ Example results:
 
 ---
 
-## 🔀 Conditional Expressions
+## Conditional Expressions
 
 Syntax:
 
@@ -572,25 +572,25 @@ Supported operators:
 
 ### Low Health Warning
 
-``
+```
 %if:%health%<10?§c§lWARNING DANGER!:§aSAFE%
-``
+```
 
 ### Module Status
 
-``
+```
 Freecam: %if:%module:FreecamPlus%==ON?§aActive:§cOff%
-``
+```
 
 ### Totem Warning
 
-``
+```
 Totems: %if:%item_count:totem_of_undying%<3?§c§lCRITICAL:§aSAFE%
-``
+```
 
 ---
 
-# 📸 Screenshots
+# Screenshots
 
 <div align="center">
 
@@ -606,7 +606,7 @@ Totems: %if:%item_count:totem_of_undying%<3?§c§lCRITICAL:§aSAFE%
 
 ---
 
-# ⌨️ Default Keybinds
+# Default Keybinds
 
 | Action | Default Key |
 |---|---|
@@ -619,7 +619,7 @@ Totems: %if:%item_count:totem_of_undying%<3?§c§lCRITICAL:§aSAFE%
 
 ---
 
-# 📦 Installation
+# Installation
 
 ## Requirements
 
@@ -652,16 +652,16 @@ Make sure everything is configured for Minecraft `1.21.11`.
 
 Place the required JAR files into:
 
-``
+```
 .minecraft/mods/
-``
+```
 
 At minimum:
 
-``
+```
 Meteor Client.jar
 AVE-Addon.jar
-``
+```
 
 ### 4. Launch Minecraft
 
@@ -671,46 +671,48 @@ If everything is installed correctly, AVE Addon will load alongside Meteor Clien
 
 ---
 
-# 🛠️ Building From Source
+# Building From Source
 
 Want to build AVE yourself?
 
 ### Clone the Repository
 
-``
+```
 git clone https://github.com/Arvie1290/AVE-Addon.git
 cd AVE-Addon
-``
+```
 
 ### Build
 
 Linux/macOS:
 
-``
+```
 ./gradlew build
-``
+```
 
 Windows:
 
-``
+```
 gradlew.bat build
-``
+```
 
 The compiled JAR will be available in:
 
-``
+```
 build/libs/
-``
+```
+
+(or you can use Build_Linux.sh)
 
 ---
 
-# 📁 Configuration
+# Configuration
 
 AVE Addon stores its configuration under:
 
-``
+```
 .minecraft/AVE_Addon/Config/
-``
+```
 
 Configuration is stored using structured JSON serialization.
 
@@ -724,7 +726,7 @@ I/O debouncing is used where appropriate to reduce unnecessary disk writes.
 
 ---
 
-# 📜 License
+# License
 
 AVE Addon is released under the **MIT License**.
 
