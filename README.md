@@ -10,9 +10,9 @@
 
 # ⚡ AVE Addon
 
-**A lightweight utility addon for Meteor Client on Fabric 1.21.11**
+**A lightweight utility addon for Meteor Client on Fabric 1.21.11.**
 
-*Polished utility features, camera tools, HUD customization, automation, and exploration tools without turning the addon into a bloated mess.*
+Useful modules, camera tools, HUD customization, automation, and exploration utilities without stuffing the client with hundreds of random features.
 
 <br>
 
@@ -27,69 +27,38 @@
 
 ---
 
-## 📑 Table of Contents
-
-- [📖 About](#-about)
-- [📊 Project Status](#-project-status)
-- [✨ Features & Modules](#-features--modules)
-    - [Modified Scoreboard](#-modified-scoreboard)
-    - [Screen Tweaks](#-screen-tweaks)
-    - [Freecam+](#-freecam)
-    - [Freelook+](#-freelook)
-    - [Anti Trap+](#-anti-trap)
-    - [Auto Craft Bone Meal & Bone Block](#-auto-craft-bone-meal--bone-block)
-    - [Chunk Stash](#-chunk-stash)
-    - [Spawner Finder](#-spawner-finder)
-    - [NoClip Boat](#-noclip-boat)
-    - [No Sign GUI](#-no-sign-gui)
-    - [Hand View Plus](#-hand-view-plus)
-    - [Player Online List](#-player-online-list)
-    - [Disable AO](#-disable-ao)
-    - [Coordinates](#-coordinates)
-    - [Disconnect Button](#-disconnect-button)
-    - [Get Trident](#-get-trident)
-    - [Reconnect](#-reconnect)
-    - [Animate Outline](#-animate-outline)
-    - [Config Manager](#-config-manager)
-- [📸 Screenshots](#-screenshots)
-- [📌 Placeholder Reference](#-placeholder-reference)
-- [⌨️ Default Keybinds](#️-default-keybinds)
-- [📦 Installation](#-installation)
-- [🛠️ Building from Source](#️-building-from-source)
-- [📜 License](#-license)
-
----
-
 ## 📖 About
 
-**AVE Addon** is a lightweight utility addon developed exclusively for **Fabric 1.21.11** and designed to integrate with **Meteor Client 1.21.11**.
+**AVE Addon** is a utility addon made for **Meteor Client** on **Fabric 1.21.11**.
 
-Instead of attempting to provide hundreds of unrelated modules, AVE Addon focuses on:
+The project focuses on features that are actually useful while playing, testing, or developing Minecraft.
+
+Instead of trying to become another giant client with hundreds of unrelated modules, AVE focuses on keeping things practical, lightweight, and configurable.
+
+### Main Features
 
 - Quality-of-life utilities
-- Advanced camera controls
-- Custom HUD and scoreboard functionality
-- Automation utilities
+- Camera and movement tools
+- HUD customization
+- Automation
 - Exploration tools
+- Client-side utilities
 - Persistent configuration
-- Lightweight and configurable features
-
-The goal is to keep the addon practical, organized, and easy to configure.
 
 ---
 
 ## 📊 Project Status
 
-| Component | Target |
+| Component | Version |
 |---|---|
-| **Minecraft** | `1.21.11` |
-| **Fabric** | `1.21.11` |
-| **Meteor Client** | `1.21.11` |
-| **Java** | `21` |
-| **Status** | Active Development |
-| **License** | MIT |
+| Minecraft | `1.21.11` |
+| Fabric | `1.21.11` |
+| Meteor Client | `1.21.11` |
+| Java | `21` |
+| Status | Active Development |
+| License | MIT |
 
-> **Compatibility Note:** AVE Addon currently targets Minecraft 1.21.11 and Meteor Client 1.21.11.
+> **Compatibility:** AVE Addon currently targets Minecraft 1.21.11 and Meteor Client 1.21.11.
 
 ---
 
@@ -97,77 +66,58 @@ The goal is to keep the addon practical, organized, and easy to configure.
 
 ## 📊 Modified Scoreboard
 
-### Universal Client HUD Engine
-
-Modified Scoreboard can override the server scoreboard in real time or transform it into a dynamic client-side dashboard.
+Turns the normal server scoreboard into a customizable client-side HUD.
 
 ### Features
 
-- **7 Preset Slots**
-    - Seven independent scoreboard configuration slots.
-    - Switch between presets without rebuilding the configuration.
+- 7 independent scoreboard presets
+- Import the currently displayed server scoreboard
+- Supports `§` color codes
+- Supports `#RRGGBB` and `&#RRGGBB` colors
+- Preserves formatting such as bold and italic
+- Custom placeholders
+- Conditional expressions
+- Item counters
+- Module status
+- Player and world information
+- Performance information
+- Automatic configuration saving
 
-- **Fetch Existing Scoreboard**
-    - Copies the active server scoreboard.
-    - Supports legacy Minecraft color codes such as `§`.
-    - Supports Paper-style hex colors such as `#RRGGBB` and `&#RRGGBB`.
-    - Preserves formatting such as bold and italic.
-    - Preserves the original line order.
+Configuration:
 
-- **Persistent Configuration**
-    - Automatically saves configurations to:
-      `.minecraft/AVE_Addon/Config/modified_scoreboard.json`
-    - Includes I/O debouncing to reduce unnecessary disk writes.
+``
+.minecraft/AVE_Addon/Config/modified_scoreboard.json
+``
 
-- **Placeholder Engine**
-    - Item counters
-    - Module status
-    - Number formatting
-    - Conditional expressions
-    - Player information
-    - World information
-    - Performance information
+A built-in tutorial can also generate:
 
-### Built-in Tutorial
-
-A **Tutorial / Guide** button is available inside the module GUI.
-
-It can generate and open:
-
-```text
+``
 .minecraft/AVE_Addon/modifiedscoreboard_tutorial.txt
-```
+``
 
 ---
 
 ## 🖥️ Screen Tweaks
 
-Provides display and container-management utilities.
+A collection of display and container utilities.
 
 ### Custom Stretched Resolution
 
-- Custom gameplay screen width and height.
-- Uses center-pivot camera alignment.
-- Changes the 3D camera projection.
-- Does not intentionally stretch:
-    - Player UI
-    - HUD
-    - Hotbar
-    - ClickGUI
+Allows you to configure a custom gameplay resolution while keeping the normal Minecraft HUD and GUI unaffected.
 
 ### Container Drop All
 
-Adds a custom **Drop All** button to supported container GUIs such as:
+Adds a **Drop All** button to supported containers such as:
 
 - Chests
 - Barrels
 - Other supported containers
 
-The feature can automatically empty inventory slots with a configurable tick delay.
+The drop delay can be configured.
 
-### Auto Disable on Leave
+### Auto Disable
 
-Automatically disables the module when:
+Automatically disables Screen Tweaks when:
 
 - Disconnecting from a server
 - Returning to the main menu
@@ -176,100 +126,95 @@ Automatically disables the module when:
 
 ## 🎥 Freecam+
 
-An enhanced freecam implementation with additional gameplay-oriented controls.
+A freecam implementation with additional controls and safety features.
 
 ### Features
 
-- Detached camera movement.
-- Continue interacting through the real player.
-- Camera and player input are isolated.
-- Physical player continues following vanilla gravity.
-- Automatic safety cutoffs.
+- Move the camera independently from the player
+- Keep interacting through the real player
+- Separate camera and player movement
+- Keep the physical player affected by normal gravity
+- Automatic safety cutoffs
 
-### Safety Cutoffs
+### Safety Options
 
 Freecam+ can automatically disable when:
 
-- The player takes damage.
-- The dimension changes.
-- A nearby player is detected.
+- The player takes damage
+- The player changes dimension
+- Another player gets too close
 
 ---
 
 ## 👀 Freelook+
 
-A smoother alternative to vanilla freelook behavior.
+Adds a smoother freelook experience without completely taking control away from normal movement.
 
 ### Features
 
-- Independent camera rotation.
-- Camera no-collision support.
-- Smooth fade-in animation.
-- Smooth fade-out animation.
-- Continue moving normally while looking around.
-- Continue fighting while looking around.
+- Independent camera rotation
+- Camera collision handling
+- Smooth camera transitions
+- Fade-in and fade-out animations
+- Continue moving while looking around
+- Continue fighting while looking around
 
 ---
 
 ## 🛡️ Anti Trap+
 
-Client-side entity filtering intended to reduce visual clutter and deal with entity-heavy situations.
+Client-side entity filtering for situations where large numbers of entities create visual clutter or performance problems.
 
-### Mode 1: Hide and Show
+### Hide & Show
 
-- Disables rendering of selected entities locally.
-- Entities remain loaded in client memory.
-- Entities immediately become visible again when the module is disabled.
-- Does not require reconnecting to the server.
+Hides selected entities from rendering while keeping them loaded normally on the client.
 
-### Mode 2: Destroy Entities
+Disabling the module immediately restores their rendering without requiring a reconnect.
 
-- Performs client-side entity memory discards on selected targets each tick.
-- Intended for situations involving large numbers of entities or entity-based lag.
+### Destroy Entities
 
-### Entity Filtering
+Can discard selected client-side entities every tick.
+
+This is intended for situations where large numbers of entities are causing client-side problems.
+
+### Entity Filters
 
 Supports:
 
 - All entities except players
 - Custom entity selection
 
-Examples include:
+Examples:
 
 - Armor Stands
 - Chest Minecarts
-- Other selectable entities
-
-Rendering can be refreshed immediately after changing filtering settings.
+- Other supported entities
 
 ---
 
-## 🦴 Auto Craft Bone Meal & Bone Block
+## 🦴 Auto Craft
 
-Automation utilities for converting bone-related materials.
+Automates common bone-related crafting tasks.
 
-### Auto Craft Bone Meal
+### Bone → Bone Meal
 
-- Converts Bones into Bone Meal.
-- Uses the player's 2×2 crafting grid.
-- Supports automatic dropping.
-- Intended for farming-related workflows.
+- Uses the player's 2×2 crafting grid
+- Automatically converts Bones into Bone Meal
+- Can automatically drop the resulting items
 
-### Auto Craft Bone Block
+### Bone Meal → Bone Block
 
-- Converts Bone Meal into Bone Blocks.
-- Uses crafting tables.
-- Includes crafting interruption safety handling.
+- Uses crafting tables
+- Automatically converts Bone Meal into Bone Blocks
+- Includes crafting interruption protection
 
 ---
 
 ## 📦 Chunk Stash
 
-Automatically records chunks containing supported storage blocks while exploring.
+Keeps track of chunks containing storage blocks while you explore.
 
 ### Supported Storage
-
-Includes:
 
 - Chest
 - Trapped Chest
@@ -281,145 +226,141 @@ Includes:
 - Smoker
 - Dropper
 - Dispenser
-- And other supported storage blocks
+- Other supported storage blocks
 
-Discovered storage locations are automatically saved as chunk points for later reference.
+Discovered locations are saved as chunk points for later reference.
 
 ---
 
 ## 🧱 Spawner Finder
 
-Searches for mob spawners within render distance.
+Finds mob spawners within your current render distance.
 
 ### Features
 
-- Detects mob spawners.
-- Highlights discovered spawners through walls.
-- Helps locate hidden spawners during cave exploration.
-- Useful for locating potential mob-farm locations.
+- Detect nearby spawners
+- Highlight spawners through walls
+- Useful for finding hidden spawners
+- Helpful when searching for mob-farm locations
 
 ---
 
 ## 🛶 NoClip Boat
 
-Provides additional boat movement controls for passing through solid obstacles.
+Adds additional movement controls to boats.
 
 ### Features
 
-- Boat no-clip movement.
-- Reduces collision pushback.
-- Vertical movement controls:
-    - `SPACE` to ascend
-    - `CTRL` to descend
-- Anti-gravity handling.
-- Vertical velocity locking to prevent unwanted falling.
+- Boat no-clip movement
+- Reduced collision pushback
+- Vertical movement
+- Anti-gravity handling
+- Vertical velocity control
+
+Default controls:
+
+``
+SPACE       Ascend
+LEFT CTRL   Descend
+``
 
 ---
 
 ## 🚫 No Sign GUI
 
-Prevents sign-editing GUIs from opening automatically when placing signs.
+Stops the sign-editing screen from opening automatically when placing signs.
 
-### Optional Debugging
-
-Can optionally log:
+Optional debug mode can display:
 
 - Sign contents
 - Sign NBT data
 
-Useful for debugging sign-related behavior.
+Useful when testing sign-related mechanics.
 
 ---
 
 ## 🖐️ Hand View Plus
 
-Provides customization for player hand swing behavior.
+Controls how the player's hand swing animation behaves.
 
 ### Features
 
-- Custom hand swing duration.
-- Native swing timing override.
-- Can be used for custom hand-swing speeds and visual effects.
+- Custom swing duration
+- Native swing timing override
+- Customizable hand-swing behavior
 
 ---
 
 ## 👥 Player Online List
 
-Tracks players currently online on the connected server.
+Keeps track of players currently online on the server.
 
 ### Features
 
-- Online player tracking.
-- Player filtering.
-- Customizable chat notifications.
-- Customizable HUD notifications.
+- Online player tracking
+- Player filtering
+- Chat notifications
+- HUD notifications
 
 ---
 
 ## 💡 Disable AO
 
-Disables Ambient Occlusion rendering.
+Disables Minecraft's Ambient Occlusion rendering.
 
-### Purpose
-
-- Removes block shadowing caused by Ambient Occlusion.
-- Produces a brighter visual appearance.
-- Can reduce rendering workload in some situations.
+This removes additional block shadowing created by Ambient Occlusion and may reduce rendering workload in some situations.
 
 ---
 
 ## 📍 Coordinates
 
-A lightweight HUD displaying player position information.
+A simple HUD for displaying player location.
 
-### Displays
+Displays:
 
-- `X`
-- `Y`
-- `Z`
-- Facing direction
-- Current dimension
+``
+X
+Y
+Z
+Facing Direction
+Dimension
+``
 
 ---
 
 ## 🔌 Disconnect Button
 
-Provides a quick way to leave a server.
+Adds a quick way to disconnect from the current server.
 
 ### Features
 
-- Configurable disconnect hotkey.
-- Optional button overlay.
-- Useful for quickly leaving during situations where immediate disconnection is needed.
+- Configurable disconnect keybind
+- Optional button overlay
+- Quick server disconnect
 
 ---
 
 ## 🔱 Get Trident
 
-Automates the process of retrieving Tridents from Trial Chamber Vaults.
+Automates finding and interacting with Trial Chamber Vaults when searching for Tridents.
 
 ### Vault Scanner
 
-- Finds nearby Trial Vaults.
-- Uses the player's camera to target the nearest relevant Vault.
-- Can lock the camera onto the target while holding a Trial Key.
+- Finds nearby Trial Vaults
+- Targets the nearest relevant Vault
+- Can lock the camera onto the target
+- Works while holding a Trial Key
 
-### Item Inspection
+### Reward Detection
 
-Scans the rotating reward preview inside the Vault.
+The module checks the rotating reward preview inside the Vault.
 
-### Auto-Unlock
-
-When a Trident appears in the reward preview:
-
-- Detects the displayed item.
-- Automatically interacts with the Vault.
-- Uses the Trial Key at the configured timing.
+When a Trident is detected, it can automatically interact with the Vault using the configured timing.
 
 ### Settings
 
-- Configurable interaction delay in ticks.
-- Optional chat status notifications.
+- Interaction delay
+- Optional chat notifications
 
 ---
 
@@ -429,41 +370,39 @@ Provides a custom disconnect and reconnect workflow.
 
 ### Singleplayer Protection
 
-If enabled inside a singleplayer world, the module automatically disables itself and displays:
+Reconnect automatically disables itself in singleplayer.
 
-```text
+``
 Sorry!, this module does not work in singleplayer!
-```
+``
 
-### Disconnect Delay
+### Disconnect
 
-- Configurable delay before disconnecting.
-- Cancelling the module before the delay expires cancels the disconnect process.
+Configure how long AVE should wait before disconnecting.
 
-### Reconnect Delay
+The process can be cancelled before the timer finishes.
 
-- Configurable countdown before reconnecting.
-- Automatically attempts to reconnect to the previous server.
+### Reconnect
+
+After disconnecting, AVE can automatically reconnect to the previous server after a configurable delay.
 
 ### Custom Reconnect Screen
 
-Intercepts the vanilla disconnect screen and displays a custom reconnect interface during the countdown.
+Displays a custom reconnect screen during the countdown.
 
-### Dynamic Text
-
-Supports customizable:
+Supports:
 
 - Title
 - Subtitle
 - Actionbar
 
-Supported placeholders:
+### Placeholders
 
-```text
+``
 {timer}
 {server-ip}
 {port}
-```
+``
 
 Supports `&` color codes.
 
@@ -471,36 +410,32 @@ Supports `&` color codes.
 
 ## 🔲 Animate Outline
 
-Smoothly animates the block-selection outline when moving the crosshair between blocks.
+Adds smooth animation to Minecraft's block-selection outline.
 
 ### Customization
 
-Supports separate configuration for:
+Configure:
 
 - Fill color
 - Fill opacity
 - Outline color
 - Outline opacity
+- Animation speed
 
 ### Shape Modes
 
-- `Both`
-- `Lines`
-- `Sides`
+``
+Both
+Lines
+Sides
+``
 
-### Animation
+### Extra Features
 
-- Configurable animation speed.
-- Smooth block-to-block transitions.
-- Fade-out animation when looking at air.
-
-### Inside-Block Protection
-
-Automatically hides the selection outline when the camera is inside a solid block.
-
-### Freecam Support
-
-Can automatically disable outline rendering while Meteor Client's Freecam is active.
+- Smooth transitions between blocks
+- Fade-out when looking at air
+- Hides the outline when inside a solid block
+- Can disable itself while Meteor Freecam is active
 
 ---
 
@@ -508,58 +443,38 @@ Can automatically disable outline rendering while Meteor Client's Freecam is act
 
 AVE Addon includes a centralized configuration system for module settings and persistent data.
 
-### Centralized Directory
+### Configuration Directory
 
-Configuration files are stored under:
-
-```text
+``
 .minecraft/AVE_Addon/Config/
-```
+``
 
-### Type-Safe JSON Persistence
+### Stored Data
 
-Uses structured GSON serialization for:
+The configuration system handles:
 
 - Module settings
-- Presets
-- Saved data
+- Scoreboard presets
+- Persistent module data
 
-### I/O Protection
-
-Includes I/O debouncing to reduce unnecessary disk writes when settings are changed rapidly.
+AVE also uses I/O debouncing where appropriate to avoid unnecessary disk writes.
 
 ---
 
-# 📸 Screenshots
+# 📌 Modified Scoreboard Placeholders
 
-<div align="center">
+Modified Scoreboard includes a dynamic placeholder system for creating custom HUDs.
 
-| Modified Scoreboard HUD | Freecam+ View |
-|:---:|:---:|
-| <img src="assets/screenshots/scoreboard.png" alt="Modified Scoreboard Preview" width="400"> | <img src="assets/screenshots/freecam.png" alt="Freecam+ Preview" width="400"> |
+## Dynamic Placeholders
 
-| Chunk Stash Finder | Spawner Finder |
-|:---:|:---:|
-| <img src="assets/screenshots/chunkstash.png" alt="Chunk Stash Preview" width="400"> | <img src="assets/screenshots/spawnerfinder.png" alt="Spawner Finder Preview" width="400"> |
-
-</div>
-
----
-
-# 📌 Placeholder Reference
-
-The Modified Scoreboard module includes a dynamic placeholder system.
-
-## 1. ⚙️ Dynamic Parameterized Placeholders
-
-| Placeholder | Description | Example | Output |
-|---|---|---|---|
-| `%item_count:<item_id>%` | Counts an item in the player's inventory using its Minecraft Registry ID. | `%item_count:totem_of_undying%` | `12` |
-| `%module:<module_name>%` | Checks whether a Meteor Client module is active. | `%module:FreecamPlus%` | `ON` / `OFF` |
+| Placeholder | Description | Example |
+|---|---|---|
+| `%item_count:<item_id>%` | Counts an item in the player's inventory | `%item_count:totem_of_undying%` |
+| `%module:<module_name>%` | Checks whether a Meteor module is enabled | `%module:FreecamPlus%` |
 
 ### Examples
 
-```text
+``
 %item_count:totem_of_undying%
 %item_count:end_crystal%
 %item_count:obsidian%
@@ -567,126 +482,140 @@ The Modified Scoreboard module includes a dynamic placeholder system.
 %module:FreecamPlus%
 %module:AntiTrap%
 %module:KillAura%
-```
+``
 
 ---
 
-## 2. 👤 Player & Inventory
+## 👤 Player & Inventory
 
-| Placeholder | Description | Example |
-|---|---|---|
-| `%player%` | Current player username. | `gamer__caz` |
-| `%health%` | Current player health. | `20.0` |
-| `%max_health%` | Maximum player health. | `20.0` |
-| `%food%` | Current hunger level. | `18` |
-| `%armor%` | Equipped armor points. | `20` |
-| `%totems%` | Totem of Undying count. | `8` |
-| `%free_slots%` | Empty inventory slots. | `14` |
-| `%selected_item%` | Main-hand item name. | `Netherite Sword` |
-| `%selected_item_count%` | Main-hand item stack count. | `1` |
-| `%offhand%` | Current offhand item. | `Totem of Undying` |
-
----
-
-## 3. 📍 World, Movement & Performance
-
-| Placeholder | Description | Example |
-|---|---|---|
-| `%x%` | Player X coordinate. | `15.018` |
-| `%y%` | Player Y coordinate. | `189.0` |
-| `%z%` | Player Z coordinate. | `-7.927` |
-| `%facing%` | Direction the player is facing. | `SOUTH` |
-| `%dimension%` | Current dimension. | `Overworld` |
-| `%biome%` | Current biome. | `plains` |
-| `%speed%` | Movement speed in Blocks Per Second. | `5.4` |
-| `%fps%` | Current client FPS. | `60` |
-| `%ping%` | Current server latency. | `45ms` |
-| `%server_ip%` | Current server address. | `relxmc.com` |
-| `%online_players%` | Current online player count. | `35` |
-| `%enabled_modules%` | Number of active Meteor modules. | `12` |
-| `%session_time%` | Time since joining the server. | `1h 25m` |
+| Placeholder | Description |
+|---|---|
+| `%player%` | Current username |
+| `%health%` | Current health |
+| `%max_health%` | Maximum health |
+| `%food%` | Hunger level |
+| `%armor%` | Armor points |
+| `%totems%` | Totem count |
+| `%free_slots%` | Empty inventory slots |
+| `%selected_item%` | Main-hand item |
+| `%selected_item_count%` | Main-hand stack count |
+| `%offhand%` | Offhand item |
 
 ---
 
-## 4. 🎨 Formatters & Conditional Expressions
+## 🌍 World & Performance
 
-### Decimal Formatter
+| Placeholder | Description |
+|---|---|
+| `%x%` | X coordinate |
+| `%y%` | Y coordinate |
+| `%z%` | Z coordinate |
+| `%facing%` | Current facing direction |
+| `%dimension%` | Current dimension |
+| `%biome%` | Current biome |
+| `%speed%` | Movement speed in blocks/second |
+| `%fps%` | Current FPS |
+| `%ping%` | Server latency |
+| `%server_ip%` | Current server address |
+| `%online_players%` | Online player count |
+| `%enabled_modules%` | Number of active Meteor modules |
+| `%session_time%` | Current server session duration |
+
+---
+
+## 🎨 Number Formatting
 
 Syntax:
 
-```text
+``
 %key:format%
-```
+``
 
 Examples:
 
-```text
+``
 %health:0%
 %health:0.0%
 %speed:0.00%
 %x:0%
-```
+``
 
-Example output:
+Example results:
 
-```text
+``
 %health:0%      → 18
 %health:0.0%    → 18.5
 %speed:0.00%    → 7.25
 %x:0%           → 15
-```
+``
 
 ---
 
-### Conditional Logic
+## 🔀 Conditional Expressions
 
 Syntax:
 
-```text
+``
 %if:expression?true_value:false_value%
-```
+``
 
 Supported operators:
 
-```text
+``
 ==
 !=
 <
 >
 <=
 >=
-```
+``
 
-### Example: Low Health Warning
+### Low Health Warning
 
-```text
+``
 %if:%health%<10?§c§lWARNING DANGER!:§aSAFE%
-```
+``
 
-### Example: Module Status
+### Module Status
 
-```text
+``
 Freecam: %if:%module:FreecamPlus%==ON?§aActive:§cOff%
-```
+``
 
-### Example: Totem Warning
+### Totem Warning
 
-```text
+``
 Totems: %if:%item_count:totem_of_undying%<3?§c§lCRITICAL:§aSAFE%
-```
+``
+
+---
+
+# 📸 Screenshots
+
+<div align="center">
+
+| Modified Scoreboard | Freecam+ |
+|:---:|:---:|
+| <img src="assets/screenshots/scoreboard.png" alt="Modified Scoreboard Preview" width="400"> | <img src="assets/screenshots/freecam.png" alt="Freecam+ Preview" width="400"> |
+
+| Chunk Stash | Spawner Finder |
+|:---:|:---:|
+| <img src="assets/screenshots/chunkstash.png" alt="Chunk Stash Preview" width="400"> | <img src="assets/screenshots/spawnerfinder.png" alt="Spawner Finder Preview" width="400"> |
+
+</div>
 
 ---
 
 # ⌨️ Default Keybinds
 
-| Action | Default Keybind |
+| Action | Default Key |
 |---|---|
-| **Open Meteor Client** | `Right Shift` |
-| **Sprint Freecam** | `Left CTRL` / `Right CTRL` |
-| **Ascend Boat / Freecam** | `SPACE` |
-| **Descend Boat / Freecam** | `LEFT SHIFT` / `LEFT CTRL` |
+| Open Meteor Client | `Right Shift` |
+| Freecam Sprint | `Left CTRL` / `Right CTRL` |
+| Ascend Boat / Freecam | `SPACE` |
+| Descend Boat / Freecam | `LEFT SHIFT` / `LEFT CTRL` |
 
-> Keybinds can be changed through the Meteor Client settings where supported.
+> Keybinds can be changed through Meteor Client's settings where supported.
 
 ---
 
@@ -694,15 +623,13 @@ Totems: %if:%item_count:totem_of_undying%<3?§c§lCRITICAL:§aSAFE%
 
 ## Requirements
 
-Before installing AVE Addon, make sure you have:
+- Minecraft Java Edition `1.21.11`
+- Fabric Loader for `1.21.11`
+- Fabric API
+- Meteor Client `1.21.11`
+- Java `21`
 
-- **Minecraft Java Edition `1.21.11`**
-- **Fabric Loader `1.21.11`**
-- **Fabric API `1.21.11`**
-- **Meteor Client `1.21.11`**
-- **Java `21`**
-
-## Installation Steps
+## Installation
 
 ### 1. Download AVE Addon
 
@@ -710,65 +637,90 @@ Download the latest release from:
 
 **[AVE Addon Releases](https://github.com/Arvie1290/AVE-Addon/releases)**
 
-### 2. Install the Dependencies
+### 2. Install Dependencies
 
-Make sure Fabric Loader, Fabric API, Meteor Client, and Java 21 are installed and configured for Minecraft 1.21.11.
+Install:
 
-### 3. Add the Mods
+- Fabric Loader
+- Fabric API
+- Meteor Client
+- Java 21
 
-Place the following JAR files into:
+Make sure everything is configured for Minecraft `1.21.11`.
 
-```text
+### 3. Install the Mods
+
+Place the required JAR files into:
+
+``
 .minecraft/mods/
-```
+``
 
-```text
+At minimum:
+
+``
 Meteor Client.jar
 AVE-Addon.jar
-```
+``
 
 ### 4. Launch Minecraft
 
-Launch Minecraft using your Fabric 1.21.11 profile.
+Launch Minecraft using your Fabric `1.21.11` profile.
 
-If everything is installed correctly, AVE Addon should load alongside Meteor Client.
+If everything is installed correctly, AVE Addon will load alongside Meteor Client.
 
 ---
 
-# 🛠️ Building from Source
+# 🛠️ Building From Source
 
-If you want to compile AVE Addon yourself, you can build it directly from the repository.
+Want to build AVE yourself?
 
-## 1. Clone the Repository
+### Clone the Repository
 
-```bash
+``
 git clone https://github.com/Arvie1290/AVE-Addon.git
 cd AVE-Addon
-```
+``
 
-## 2. Build the Project
+### Build
 
-Run the Gradle wrapper:
+Linux/macOS:
 
-```bash
+``
 ./gradlew build
-```
+``
 
-On Windows:
+Windows:
 
-```powershell
+``
 gradlew.bat build
-```
+``
 
-## 3. Find the Built JAR
+The compiled JAR will be available in:
 
-After a successful build, the compiled artifact will be available in:
-
-```text
+``
 build/libs/
-```
+``
 
-Use the generated AVE Addon JAR from that directory.
+---
+
+# 📁 Configuration
+
+AVE Addon stores its configuration under:
+
+``
+.minecraft/AVE_Addon/Config/
+``
+
+Configuration is stored using structured JSON serialization.
+
+The system handles:
+
+- Module settings
+- Scoreboard presets
+- Persistent module data
+
+I/O debouncing is used where appropriate to reduce unnecessary disk writes.
 
 ---
 
@@ -776,14 +728,16 @@ Use the generated AVE Addon JAR from that directory.
 
 AVE Addon is released under the **MIT License**.
 
-See the repository's `LICENSE` file for the complete license text.
+See [`LICENSE`](LICENSE) for the complete license text.
 
 ---
 
 <div align="center">
 
-**⚡ AVE Addon**
+## ⚡ AVE Addon
 
-*Lightweight utilities. Practical features. Less unnecessary bloat.*
+**Useful features. Clean configuration. Less unnecessary bloat.**
+
+Made for **Meteor Client + Fabric 1.21.11**.
 
 </div>
