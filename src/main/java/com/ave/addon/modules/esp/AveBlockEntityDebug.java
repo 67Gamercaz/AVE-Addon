@@ -33,7 +33,7 @@ import org.joml.Vector3d;
 import java.util.*;
 
 @SuppressWarnings({"unused"})
-public class BlockEntityDebug extends Module {
+public class AveBlockEntityDebug extends Module {
 
     // --- SETTING GROUPS ---
     private final SettingGroup sgGeneral = settings.getDefaultGroup();
@@ -278,7 +278,7 @@ public class BlockEntityDebug extends Module {
     private NametagMode lastNametagMode = null;
     private Boolean lastShowCoordinates = null;
 
-    public BlockEntityDebug(Category category) {
+    public AveBlockEntityDebug(Category category) {
         super(category, "ave-block-entity-debug", "Ultra customizable Block Entity inspection, filter & tracer logger.");
     }
 

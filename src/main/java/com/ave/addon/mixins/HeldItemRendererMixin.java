@@ -1,5 +1,6 @@
 package com.ave.addon.mixins;
 
+import com.ave.addon.modules.movement.AveHandAnimation;
 import com.ave.addon.modules.rendering.AveAnimateTrident;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
@@ -9,6 +10,7 @@ import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.item.ItemDisplayContext;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.Arm;
 import net.minecraft.util.Hand;
 import net.minecraft.util.math.RotationAxis;
 import org.spongepowered.asm.mixin.Mixin;
@@ -61,36 +63,51 @@ public class HeldItemRendererMixin {
         ave$outerPushed = false;
         ave$innerPushed = false;
         ave$itemPivot = false;
-        ave$currentHand = null;
+        ave$currentHand = hand;
 
-        AveAnimateTrident module = Modules.get().get(AveAnimateTrident.class);
-        if (module == null) return;
+        Modules modules = Modules.get();
+        AveAnimateTrident tridentModule = modules.get(AveAnimateTrident.class);
+        boolean animateTrident = tridentModule != null
+            && modules.isActive(AveAnimateTrident.class);
+        if (animateTrident) {
+            tridentModule.updateSmoothFactors();
+            animateTrident = tridentModule.shouldAnimateHand(hand);
+        }
 
-        // 1. Update state (berbasis waktu, aman dipanggil untuk mainhand maupun offhand).
-        module.updateSmoothFactors();
+        if (!animateTrident) return;
 
-        // 2. Cek state (murni, tidak mengubah apa pun).
-        if (!module.shouldAnimateHand(hand)) return;
-
-        // 3. Terapkan transform. Item di hand ini boleh apa saja (Trident, sword, shield, totem, ...).
         matrices.push();
         ave$outerPushed = true;
-        ave$currentHand = hand;
-        ave$itemPivot = module.usesItemPivot(hand);
 
-        if (ave$itemPivot) {
+        if (animateTrident) {
+            ave$itemPivot = tridentModule.usesItemPivot(hand);
+        }
+
+        if (animateTrident && ave$itemPivot) {
             // ItemPivot: hanya POSISI di sini, di view-space (X = kanan, Y = atas, Z = mendekati kamera),
             // sebelum offset vanilla. Rotasi & skala diterapkan di onRenderItemHead supaya
             // berputar/membesar di titik item itu sendiri.
-            matrices.translate(module.getPosX(hand), module.getPosY(hand), module.getPosZ(hand));
-        } else {
+            matrices.translate(tridentModule.getPosX(hand), tridentModule.getPosY(hand), tridentModule.getPosZ(hand));
+        } else if (animateTrident) {
             // Legacy: skala -> rotasi -> posisi, semuanya sebelum offset vanilla.
-            matrices.scale(module.getScaleX(hand), module.getScaleY(hand), module.getScaleZ(hand));
-            matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(module.getRotX(hand)));
-            matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(module.getRotY(hand)));
-            matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(module.getRotZ(hand)));
-            matrices.translate(module.getPosX(hand), module.getPosY(hand), module.getPosZ(hand));
+            matrices.scale(tridentModule.getScaleX(hand), tridentModule.getScaleY(hand), tridentModule.getScaleZ(hand));
+            matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(tridentModule.getRotX(hand)));
+            matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(tridentModule.getRotY(hand)));
+            matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(tridentModule.getRotZ(hand)));
+            matrices.translate(tridentModule.getPosX(hand), tridentModule.getPosY(hand), tridentModule.getPosZ(hand));
         }
+    }
+
+    @Inject(
+        method = "swingArm(FLnet/minecraft/client/util/math/MatrixStack;ILnet/minecraft/util/Arm;)V",
+        at = @At("TAIL")
+    )
+    private void onSwingArm(float swingProgress, MatrixStack matrices, int light, Arm arm, CallbackInfo ci) {
+        Modules modules = Modules.get();
+        if (!modules.isActive(AveHandAnimation.class)) return;
+
+        AveHandAnimation animation = modules.get(AveHandAnimation.class);
+        if (animation != null) animation.applySwingTransform(swingProgress, arm, matrices);
     }
 
     @Inject(
@@ -141,20 +158,35 @@ public class HeldItemRendererMixin {
     ) {
         ave$innerPushed = false;
 
-        if (!ave$outerPushed || !ave$itemPivot || ave$currentHand == null) return;
+        if (ave$currentHand == null) return;
 
-        AveAnimateTrident module = Modules.get().get(AveAnimateTrident.class);
-        if (module == null) return;
+        Modules modules = Modules.get();
+        AveAnimateTrident tridentModule = modules.get(AveAnimateTrident.class);
+        boolean applyTridentPivot = ave$outerPushed && ave$itemPivot
+            && tridentModule != null && modules.isActive(AveAnimateTrident.class);
 
-        Hand hand = ave$currentHand;
+        AveHandAnimation handAnimation = modules.get(AveHandAnimation.class);
+        boolean applyAnubisPose = handAnimation != null
+            && modules.isActive(AveHandAnimation.class)
+            && handAnimation.getMode() == AveHandAnimation.Mode.Anubis
+            && entity instanceof AbstractClientPlayerEntity;
+
+        if (!applyTridentPivot && !applyAnubisPose) return;
 
         matrices.push();
         ave$innerPushed = true;
 
-        matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(module.getRotX(hand)));
-        matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(module.getRotY(hand)));
-        matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(module.getRotZ(hand)));
-        matrices.scale(module.getScaleX(hand), module.getScaleY(hand), module.getScaleZ(hand));
+        if (applyAnubisPose) {
+            handAnimation.applyTransform((AbstractClientPlayerEntity) entity, ave$currentHand, matrices);
+        }
+
+        if (applyTridentPivot) {
+            Hand hand = ave$currentHand;
+            matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(tridentModule.getRotX(hand)));
+            matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(tridentModule.getRotY(hand)));
+            matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(tridentModule.getRotZ(hand)));
+            matrices.scale(tridentModule.getScaleX(hand), tridentModule.getScaleY(hand), tridentModule.getScaleZ(hand));
+        }
     }
 
     @Inject(

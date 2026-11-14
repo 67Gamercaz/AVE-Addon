@@ -10,15 +10,16 @@
 
 # ⚡ AVE Addon
 
-**A lightweight utility addon for Meteor Client on Fabric 1.21.11.**
+**A utility addon for Meteor Client on Fabric, targeting Minecraft 1.21.11.**
 
 Useful modules, camera tools, HUD customization, automation, and exploration utilities without stuffing the client with hundreds of random features.
 
 <br>
 
 ![Minecraft](https://img.shields.io/badge/Minecraft-1.21.11-brightgreen?style=for-the-badge)
-![Fabric](https://img.shields.io/badge/Fabric-Supported-orange?style=for-the-badge)
-![Meteor](https://img.shields.io/badge/Meteor%20Client-1.21.11-red?style=for-the-badge)
+![Fabric Loader](https://img.shields.io/badge/Fabric%20Loader-0.18.2-orange?style=for-the-badge)
+![AVE Addon](https://img.shields.io/badge/AVE%20Addon-0.1.2-blue?style=for-the-badge)
+![Meteor](https://img.shields.io/badge/Meteor%20Client-1.21.11--SNAPSHOT-red?style=for-the-badge)
 ![Java](https://img.shields.io/badge/Java-21-blue?style=for-the-badge)
 ![License](https://img.shields.io/badge/License-MIT-blue?style=for-the-badge)
 ![Status](https://img.shields.io/badge/Status-Active-success?style=for-the-badge)
@@ -29,7 +30,7 @@ Useful modules, camera tools, HUD customization, automation, and exploration uti
 
 ## 📖 About
 
-**AVE Addon** is a utility addon made for **Meteor Client** on **Fabric 1.21.11**.
+**AVE Addon** adds configurable client-side tools to **Meteor Client**. It targets **Minecraft 1.21.11**, **Fabric Loader 0.18.2**, and **Java 21**. The project currently builds against the Meteor Client `1.21.11-SNAPSHOT` dependency.
 
 The project focuses on features that are actually useful while playing, testing, or developing Minecraft.
 
@@ -52,13 +53,14 @@ Instead of trying to become another giant client with hundreds of unrelated modu
 | Component | Version |
 |---|---|
 | Minecraft | `1.21.11` |
-| Fabric | `1.21.11` |
-| Meteor Client | `1.21.11` |
+| Fabric Loader | `0.18.2` |
+| Meteor Client | `1.21.11-SNAPSHOT` |
+| AVE Addon | `0.1.2` |
 | Java | `21` |
 | Status | Active Development |
 | License | MIT |
 
-> **Compatibility:** AVE Addon currently targets Minecraft 1.21.11 and Meteor Client 1.21.11.
+> **Compatibility:** These are the versions configured by the project. Meteor Client uses a snapshot dependency, so compatibility may change when that dependency is updated.
 
 ---
 
@@ -279,7 +281,7 @@ Useful when testing sign-related mechanics.
 
 ---
 
-## Hand View Plus
+## Hand Speed
 
 Controls how the player's hand swing animation behaves.
 
@@ -288,6 +290,25 @@ Controls how the player's hand swing animation behaves.
 - Custom swing duration
 - Native swing timing override
 - Customizable hand-swing behavior
+
+---
+
+## Additional Modules in the Current Build
+
+The current build also includes:
+
+- **Block ESP** — Highlights configured blocks with boxes and tracers, with an optional persistent position cache.
+- **Block Entity Debug** — Scans, filters, and highlights block entities with tracers and notifications.
+- **Auto Order** and **Drop Item Spawner** — Automate selected container transfers and clicks with configurable delays.
+- **Totem Warn** — Displays a HUD warning when a Totem of Undying is missing from the configured hand or hands.
+- **Region Map** — Shows a configurable regional grid map HUD.
+- **Packet Send Limit** — Limits selected client-to-server packet traffic.
+- **Glint** — Adds configurable enchantment glint visuals to selected items.
+- **Drill Helper** — Keeps the drill's 3×3×1 mining shape consistent across directions.
+- **Find Trident** — Highlights Tridents held by entities or dropped nearby.
+- **Animate Trident** — Customizes the Riptide dash animation and other-hand pose.
+- **Hand Animation** — Offers a smooth swing mode and an Anubis-style lowered viewmodel.
+- **Get Command Block** — Creative-only utility; its placement behavior requires logical-server support.
 
 ---
 
@@ -624,9 +645,8 @@ Totems: %if:%item_count:totem_of_undying%<3?§c§lCRITICAL:§aSAFE%
 ## Requirements
 
 - Minecraft Java Edition `1.21.11`
-- Fabric Loader for `1.21.11`
-- Fabric API
-- Meteor Client `1.21.11`
+- Fabric Loader `0.18.2`
+- Meteor Client compatible with the configured `1.21.11-SNAPSHOT` dependency
 - Java `21`
 
 ## Installation

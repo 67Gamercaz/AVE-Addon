@@ -2,6 +2,7 @@ package com.ave.addon.mixins;
 
 import com.ave.addon.modules.camera.AveFreecam;
 import com.ave.addon.modules.movement.AveHandSpeed;
+import com.ave.addon.modules.movement.AveHandAnimation;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.LivingEntity;
@@ -33,6 +34,15 @@ public abstract class LivingEntityMixin {
      */
     @Inject(method = "getHandSwingDuration", at = @At("HEAD"), cancellable = true)
     private void onGetHandSwingDuration(CallbackInfoReturnable<Integer> info) {
+        if ((Object) this == MinecraftClient.getInstance().player
+            && Modules.get().isActive(AveHandAnimation.class)) {
+            AveHandAnimation module = Modules.get().get(AveHandAnimation.class);
+            if (module != null) {
+                info.setReturnValue(module.getSwingDuration());
+                return;
+            }
+        }
+
         if (Modules.get().isActive(AveHandSpeed.class)) {
             AveHandSpeed module = Modules.get().get(AveHandSpeed.class);
             if (module != null) {

@@ -27,7 +27,8 @@
     "ItemStackMixin",
     "KeyboardInputMixin",
     "PauseScreenMixin",
-    "HeldItemRendererMixin"
+    "HeldItemRendererMixin",
+    "ArmorStandEntityMixin"
   ],
   "injectors": {
     "defaultRequire": 1

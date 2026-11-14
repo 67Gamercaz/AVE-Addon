@@ -91,92 +91,101 @@ public class AVEAddon extends MeteorAddon {
 
         LOG.info("========== AVE MODULE DIAGNOSTIC START ==========");
 
-        registerModule(modules, "AutoCraftBoneBlock",
+        registerModule(modules, "AveAutoCraftBoneBlock",
             () -> new AveAutoCraftBoneBlock(CATEGORY));
 
-        registerModule(modules, "AutoCraftBoneMeal",
+        registerModule(modules, "AveAutoCraftBoneMeal",
             () -> new AutoCraftBoneMeal(CATEGORY));
 
-        registerModule(modules, "GetTrident",
+        registerModule(modules, "AveGetTrident",
             () -> new AveGetTrident(CATEGORY));
 
-        registerModule(modules, "DropItemSpawnerAve",
+        registerModule(modules, "AveDropItemSpawner",
             () -> new AveDropItemSpawner(CATEGORY));
 
-        registerModule(modules, "AutoOrderAve",
+        registerModule(modules, "AveAutoOrder",
             () -> new AveAutoOrder(CATEGORY));
 
-        registerModule(modules, "FreecamPlus",
+        registerModule(modules, "AveFreecam",
             () -> new AveFreecam(CATEGORY));
 
-        registerModule(modules, "FreelookPlus",
+        registerModule(modules, "AveFreelook",
             () -> new AveFreelook(CATEGORY));
 
-        registerModule(modules, "ScreenTweaks",
+        registerModule(modules, "AveScreenTweaks",
             () -> new AveScreenTweaks(CATEGORY));
 
-        registerModule(modules, "TotemWarn",
+        registerModule(modules, "AveTotemWarn",
             () -> new AveTotemWarn(CATEGORY));
 
         registerModule(modules, "AveRegionMap",
             () -> new AveRegionMap(CATEGORY));
 
-        registerModule(modules, "BlockEntityDebug",
-            () -> new BlockEntityDebug(CATEGORY));
+        registerModule(modules, "AveBlockEntityDebug",
+            () -> new AveBlockEntityDebug(CATEGORY));
 
-        registerModule(modules, "Coordinates",
+        registerModule(modules, "AveBlockEsp",
+            () -> new AveBlockEsp(CATEGORY));
+
+        registerModule(modules, "AveCoordinates",
             () -> new AveCoordinates(CATEGORY));
 
-        registerModule(modules, "ModifiedScoreboard",
+        registerModule(modules, "AveModifiedScoreboard",
             () -> new AveModifiedScoreboard(CATEGORY));
 
-        registerModule(modules, "PlayerOnlineList",
+        registerModule(modules, "AvePlayerOnlineList",
             () -> new AvePlayerOnlineList(CATEGORY));
 
-        registerModule(modules, "PacketSendLimit",
+        registerModule(modules, "AvePacketSendLimit",
             () -> new AvePacketSendLimit(CATEGORY));
 
-        registerModule(modules, "HandSpeed",
+        registerModule(modules, "AveHandSpeed",
             () -> new AveHandSpeed(CATEGORY));
 
-        registerModule(modules, "NoClipBoat",
+        registerModule(modules, "AveHandAnimation",
+            () -> new AveHandAnimation(CATEGORY));
+
+        registerModule(modules, "AveNoClipBoat",
             () -> new AveNoClipBoat(CATEGORY));
 
-        registerModule(modules, "AnimateOutline",
+        registerModule(modules, "AveAnimateOutline",
             () -> new AveAnimateOutline(CATEGORY));
 
-        registerModule(modules, "DisableAO",
+        registerModule(modules, "AveDisableAO",
             () -> new AveDisableAO(CATEGORY));
 
-        registerModule(modules, "Glint",
+        registerModule(modules, "AveGlint",
             () -> new AveGlint(CATEGORY));
 
-        registerModule(modules, "AntiTrapPlus",
+        registerModule(modules, "AveAntiTrapPlus",
             () -> new AveAntiTrap(CATEGORY));
 
-        registerModule(modules, "DisconnectButton",
+        registerModule(modules, "AveDisconnectButton",
             () -> new AveDisconnectButton(CATEGORY));
 
-        registerModule(modules, "NoSignGui",
+        registerModule(modules, "AveNoSignGui",
             () -> new AveNoSignGui(CATEGORY));
 
-        registerModule(modules, "ReconnectButton",
+        registerModule(modules, "AveReconnectButton",
             () -> new AveReconnectButton(CATEGORY));
 
-        registerModule(modules, "ChunkStash",
+        registerModule(modules, "AveChunkStash",
             () -> new AveChunkStash(CATEGORY));
 
-        registerModule(modules, "SpawnerFinder",
+        registerModule(modules, "AveSpawnerFinder",
             () -> new AveSpawnerFinder(CATEGORY));
 
-        registerModule(modules, "DrillHelper",
+        registerModule(modules, "AveDrillHelper",
             () -> new AveDrillHelper(CATEGORY));
 
-        registerModule(modules, "FindTrident",
+        registerModule(modules, "AveFindTrident",
             () -> new AveFindTrident(CATEGORY));
 
-        registerModule(modules, "AnimateTrident",
+        registerModule(modules, "AveAnimateTrident",
             () -> new AveAnimateTrident(CATEGORY));
+
+        registerModule(modules, "GetCommandBlock",
+            () -> new AveGetCommandBlock(CATEGORY));
 
         LOG.info("========== AVE MODULE DIAGNOSTIC END ==========");
     }
