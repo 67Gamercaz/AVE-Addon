@@ -12,6 +12,8 @@
 
 **A utility addon for Meteor Client on Fabric, targeting Minecraft 1.21.11.**
 
+Note: this has been Remove from my First Account to this Account.
+
 Useful modules, camera tools, HUD customization, automation, and exploration utilities without stuffing the client with hundreds of random features.
 
 <br>
