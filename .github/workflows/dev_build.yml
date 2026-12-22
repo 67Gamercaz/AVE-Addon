@@ -1,5 +1,8 @@
 name: Publish Development Build
-on: push
+on:
+  push:
+    paths-ignore:
+      - '**.md'
 
 permissions:
   contents: write
@@ -31,7 +34,22 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           tag_name: snapshot
-          name: Dev Build
+          name: "⚡ AVE Addon 0.1.2 (Dev Build)"
           prerelease: true
+          body: |
+            The latest development build of AVE Addon for Meteor Client.
+
+            **Requirements**
+            - Minecraft 1.21.11
+            - Fabric Loader 0.18.2 + Fabric API
+            - Meteor Client 1.21.11
+            - Java 21
+
+            **Install**
+            Download the `.jar` under **Assets** and drop it into `.minecraft/mods/`.
+
+            > This is a dev build, so expect bugs. Check your server's rules before using it.
+
+            Built from commit `${{ github.sha }}`.
           files: |
             ./build/libs/*.jar
